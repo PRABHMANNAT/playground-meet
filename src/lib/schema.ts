@@ -1,5 +1,9 @@
 import { calendarSchema } from './calendar/schema';
 export const schema = `
+CREATE TABLE IF NOT EXISTS pg_workspace_google_codes(
+  code_hash TEXT PRIMARY KEY, challenge TEXT NOT NULL, subject TEXT NOT NULL,
+  email TEXT NOT NULL, expires_at TIMESTAMPTZ NOT NULL
+);
 CREATE TABLE IF NOT EXISTS people(id TEXT PRIMARY KEY,name TEXT NOT NULL,email TEXT UNIQUE,password TEXT,account BOOLEAN NOT NULL DEFAULT FALSE);
 ALTER TABLE people ADD COLUMN IF NOT EXISTS username TEXT;
 ALTER TABLE people ADD COLUMN IF NOT EXISTS registered_at BIGINT;

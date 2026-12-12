@@ -31,6 +31,7 @@ const flowSchema = z.object({
   state: z.string(),
   nonce: z.string(),
   verifier: z.string(),
+  workspaceChallenge: z.string().regex(/^[a-f0-9]{64}$/).optional(),
 });
 type Flow = z.infer<typeof flowSchema>;
 
