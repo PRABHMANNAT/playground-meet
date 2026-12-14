@@ -14,6 +14,7 @@ import { meetingPath, meetingInviteUrl } from '@/lib/meeting-links';
 import { Header } from './header';
 import { DevicePreview, type Devices } from './device-preview';
 import { PrejoinAvatarPicker } from './prejoin-avatar-picker';
+import { WaitingRoomMusic } from './waiting-room-music';
 import {
   defaultPlaygroundAvatar,
   isPlaygroundAvatar,
@@ -208,6 +209,7 @@ export function Prejoin({
               <div className="waiting-state">
                 <LoaderCircle className="spin" size={28} aria-hidden="true" />
                 <p role="status">The host can see your name and will let you in shortly.</p>
+                {info?.status !== 'admitted' && <WaitingRoomMusic />}
                 <button className="button secondary" onClick={() => setWaiting(false)}>
                   Back to preview
                 </button>
