@@ -1,10 +1,11 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   CalendarDays,
+  Hourglass,
   Link2,
-  LoaderCircle,
   ShieldCheck,
   Check,
   Video,
@@ -170,7 +171,7 @@ export function Prejoin({
         }
       />
       <main className="prejoin-main" id="main">
-        <div className="prejoin-grid" data-preview={showPreview}>
+        <div className="prejoin-grid" data-preview={showPreview} data-waiting={waiting}>
           {showPreview && (
             <DevicePreview
               avatar={avatar}
@@ -180,8 +181,17 @@ export function Prejoin({
               disabled={busy || !info}
             />
           )}
-          <section className="join-card" aria-labelledby="prejoin-join-heading">
+          <section
+            className="join-card"
+            data-waiting={waiting}
+            aria-labelledby="prejoin-join-heading"
+          >
             <header className="join-heading">
+              {waiting && (
+                <span className="waiting-mark" aria-hidden="true">
+                  <Hourglass size={23} />
+                </span>
+              )}
               <h2 id="prejoin-join-heading">
                 {info?.ended
                   ? 'Meeting ended'
@@ -191,6 +201,11 @@ export function Prejoin({
                       ? 'Waiting for the host'
                       : 'Join the meeting'}
               </h2>
+              {waiting && (
+                <p className="waiting-description" role="status">
+                  Your request is with the host. You’ll join as soon as they let you in.
+                </p>
+              )}
             </header>
             {error && (
               <p role="alert" className="error-message">
@@ -206,14 +221,7 @@ export function Prejoin({
                 Back to meetings
               </a>
             ) : waiting ? (
-              <div className="waiting-state">
-                <LoaderCircle className="spin" size={28} aria-hidden="true" />
-                <p role="status">The host can see your name and will let you in shortly.</p>
-                {info?.status !== 'admitted' && <WaitingRoomMusic />}
-                <button className="button secondary" onClick={() => setWaiting(false)}>
-                  Back to preview
-                </button>
-              </div>
+              info?.status !== 'admitted' && <WaitingRoomMusic />
             ) : (
               <form
                 className="stack"
@@ -287,6 +295,15 @@ export function Prejoin({
             )}
             {showPreview && (
               <div className="invite-box">
+                {waiting && (
+                  <button
+                    className="prejoin-text-action"
+                    type="button"
+                    onClick={() => setWaiting(false)}
+                  >
+                    <ArrowLeft size={17} aria-hidden="true" /> Back to preview
+                  </button>
+                )}
                 <button
                   className="prejoin-text-action"
                   type="button"
