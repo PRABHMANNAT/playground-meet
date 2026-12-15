@@ -552,52 +552,29 @@
   background: #fff;
 }
 .join-card[data-waiting='true'] .join-heading {
-  margin-bottom: 24px;
-}
-.waiting-mark {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  margin-bottom: 20px;
-  border: 1px solid #e8e8e8;
-  border-radius: 16px;
-  background: #f6f6f6;
-  color: #202020;
+  margin-bottom: clamp(24px, 3vw, 34px);
 }
 .join-card[data-waiting='true'] h2 {
   margin: 0;
-  font-size: clamp(25px, 3vw, 36px);
+  font-size: clamp(27px, 3vw, 36px);
   font-weight: 650;
   text-wrap: balance;
 }
 .waiting-description {
-  max-width: 33ch;
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   color: #5f5f5f;
   font-size: 14px;
   line-height: 1.55;
 }
 .waiting-music {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border: 1px solid #2c2c2c;
+  gap: 14px;
+  padding: 14px 14px 14px 18px;
   border-radius: 18px;
   background: #161616;
   color: #fff;
-}
-.waiting-music-art {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid #414141;
-  border-radius: 11px;
-  background: #2b2b2b;
-  color: #f4f4f4;
 }
 .waiting-music-info {
   display: grid;
@@ -645,13 +622,31 @@
 }
 .join-card[data-waiting='true'] .invite-box {
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 20px;
-  padding-top: 12px;
+  gap: 6px 12px;
+  margin-top: 24px;
+  padding-top: 0;
+  border-top: 0;
 }
 .join-card[data-waiting='true'] .invite-box > button {
-  flex: 1 1 130px;
-  padding-inline: 9px;
+  flex: 1 1 124px;
+  padding-inline: 10px;
+  border-color: transparent;
+  border-radius: 999px;
+  background: transparent;
+}
+.join-card[data-waiting='true'] .invite-box > button:hover:enabled {
+  background: #f4f4f4;
+  box-shadow: none;
+}
+.join-card[data-waiting='true'] .invite-box > button.waiting-back {
+  background: #bb242f;
+  color: #fff;
+}
+.join-card[data-waiting='true'] .invite-box > button.waiting-back:hover:enabled {
+  background: #a51b26;
+}
+.join-card[data-waiting='true'] .invite-box > button:hover:enabled svg {
+  transform: none;
 }
 .join-card .error-message {
   margin-bottom: 16px;

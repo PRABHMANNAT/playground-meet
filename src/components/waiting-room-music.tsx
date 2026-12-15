@@ -1,4 +1,4 @@
-import { Disc3, Pause, Play } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 export function WaitingRoomMusic() {
@@ -29,9 +29,6 @@ export function WaitingRoomMusic() {
           setUnavailable(true);
         }}
       />
-      <div className="waiting-music-art" aria-hidden="true">
-        <Disc3 size={25} />
-      </div>
       <div className="waiting-music-info">
         <span className="waiting-music-title">Waiting room jazz</span>
         <span className="waiting-music-status" role="status">

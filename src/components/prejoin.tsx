@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   ArrowRight,
   CalendarDays,
-  Hourglass,
   Link2,
   ShieldCheck,
   Check,
@@ -187,11 +186,6 @@ export function Prejoin({
             aria-labelledby="prejoin-join-heading"
           >
             <header className="join-heading">
-              {waiting && (
-                <span className="waiting-mark" aria-hidden="true">
-                  <Hourglass size={23} />
-                </span>
-              )}
               <h2 id="prejoin-join-heading">
                 {info?.ended
                   ? 'Meeting ended'
@@ -203,7 +197,7 @@ export function Prejoin({
               </h2>
               {waiting && (
                 <p className="waiting-description" role="status">
-                  Your request is with the host. You’ll join as soon as they let you in.
+                  You’ll join when the host lets you in.
                 </p>
               )}
             </header>
@@ -297,7 +291,7 @@ export function Prejoin({
               <div className="invite-box">
                 {waiting && (
                   <button
-                    className="prejoin-text-action"
+                    className="prejoin-text-action waiting-back"
                     type="button"
                     onClick={() => setWaiting(false)}
                   >
