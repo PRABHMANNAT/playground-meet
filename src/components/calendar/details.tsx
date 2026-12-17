@@ -186,7 +186,7 @@ export function MeetingDetails({
             <a
               target="_blank"
               rel="noreferrer"
-              href={'https://wa.me/?text=' + encodeURIComponent(shareText(e, zone))}
+              href={'https://wa.me/?text=' + encodeURIComponent(shareText(e, zone, false))}
             >
               <img src="/brand/calendar-whatsapp.svg" alt="" width={16} height={16} /> WhatsApp
             </a>

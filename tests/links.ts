@@ -13,6 +13,25 @@ async function main() {
   const invite = meetingInviteUrl(id, base);
   assert.ok(new URL(invite).pathname.startsWith('/playground-meet/'));
   assert.equal(parseMeetingLink(invite), id);
+  const preview = await fetch(invite + '?source=chat', {
+    headers: { 'User-Agent': 'WhatsApp/2.24' },
+  });
+  const head = (await preview.text()).split('</head>')[0];
+  assert.ok(head.includes('property="og:title" content="Invitation link verification"'));
+  assert.ok(
+    head.includes('property="og:description" content="Video meeting · Host approval required"'),
+  );
+  assert.ok(head.includes('name="twitter:card" content="summary_large_image"'));
+  assert.ok(!head.includes('Invite link host'));
+  const image = head.match(/property="og:image" content="([^"]+)"/)?.[1];
+  assert.ok(image);
+  const imageUrl = new URL(image);
+  assert.equal(imageUrl.pathname, meetingPath(id) + '/preview.png');
+  const card = await fetch(base + imageUrl.pathname + imageUrl.search);
+  assert.equal(card.headers.get('content-type'), 'image/png');
+  const png = Buffer.from(await card.arrayBuffer());
+  assert.equal(png.readUInt32BE(16), 1200);
+  assert.equal(png.readUInt32BE(20), 630);
   for (const path of [
     '/',
     '/privacy',

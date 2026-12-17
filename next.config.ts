@@ -4,6 +4,8 @@ const config: NextConfig = {
   serverExternalPackages: ['@electric-sql/pglite', 'pg'],
   poweredByHeader: false,
   devIndicators: false,
+  // Some messaging apps fetch as ordinary browsers and only read the initial head.
+  htmlLimitedBots: /.*/,
   async redirects() {
     return [
       { source: '/room/:path*', destination: '/playground-meet/:path*', permanent: true },

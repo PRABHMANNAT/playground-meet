@@ -1,5 +1,6 @@
 import { Temporal } from '@js-temporal/polyfill';
 import { browserShareOrigin, request } from '@/lib/client';
+import { meetingSchedule } from '@/lib/meeting-preview';
 import { localDate, roomPath, tz, type CalendarEvent } from '@/lib/calendar/model';
 export const bookingCelebrationKey = 'meet-booking-celebration';
 export function myZone(fallback = 'UTC') {
@@ -25,15 +26,21 @@ export function dayPlus(day: string, days: number) {
   return Temporal.PlainDate.from(day).add({ days }).toString();
 }
 export const absolute = (path: string) => new URL(path, browserShareOrigin()).href;
-export const shareText = (e: CalendarEvent, zone: string) =>
-  [
+export function shareText(
+  e: Pick<CalendarEvent, 'id' | 'title' | 'start' | 'minutes' | 'info'>,
+  zone: string,
+  includeDescription = true,
+) {
+  const { date, time, duration } = meetingSchedule(e.start, e.info.zone || zone, e.minutes);
+  return [
     e.title,
-    format(e.start, zone) + ' · ' + zone + ' · ' + e.minutes + ' min',
-    e.info.description,
+    [date, time, duration].join(' · '),
+    includeDescription && e.info.description,
     absolute(roomPath(e.id)),
   ]
     .filter(Boolean)
     .join('\n');
+}
 export function groupDay(ms: number, now: number, zone: string) {
   const today = localDate(now, zone),
     date = localDate(ms, zone);
