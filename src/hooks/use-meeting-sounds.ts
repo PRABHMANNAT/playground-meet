@@ -32,11 +32,18 @@ export function useMeetingSounds(room: Room, connected: boolean, data: Snapshot 
   const events = data?.events;
   const clockOffset = data?.clockOffset ?? 0;
   const audio = useRef<AudioContext | null>(null);
+  const [audioReady, setAudioReady] = useState(false);
   const lastSeen = useRef<number | null>(null);
   const prepare = useCallback(() => {
     if (!enabled || typeof AudioContext === 'undefined') return;
     try {
-      const ctx = (audio.current ??= new AudioContext());
+      if (!audio.current) {
+        const context = new AudioContext();
+        audio.current = context;
+        context.onstatechange = () => setAudioReady(context.state === 'running');
+        setAudioReady(context.state === 'running');
+      }
+      const ctx = audio.current;
       void ctx.resume().catch(() => {});
     } catch {}
   }, [enabled]);
@@ -48,7 +55,10 @@ export function useMeetingSounds(room: Room, connected: boolean, data: Snapshot 
     return () => {
       window.removeEventListener('pointerdown', prepare);
       window.removeEventListener('keydown', prepare);
-      if (audio.current) void audio.current.close().catch(() => {});
+      if (audio.current) {
+        audio.current.onstatechange = null;
+        void audio.current.close().catch(() => {});
+      }
       audio.current = null;
     };
   }, [prepare]);
@@ -87,17 +97,15 @@ export function useMeetingSounds(room: Room, connected: boolean, data: Snapshot 
     if (connected && people.enabled) return watchParticipants(room, notify);
   }, [room, connected, people.enabled, notify]);
 
-  const waiting = useRef<Set<string> | null>(null);
+  const announced = useRef(new Map<string, number>());
   useEffect(() => {
-    if (!data || data.meeting.host !== data.me.id || !connected) {
-      waiting.current = null;
-      return;
-    }
-    const ids = data.members.filter((m) => m.status === 'waiting').map((m) => m.id);
-    const before = waiting.current;
-    waiting.current = new Set(ids);
-    if (before && ids.some((id) => !before.has(id))) notify('waiting');
-  }, [data, connected, notify]);
+    if (!connected || !data || data.meeting.host !== data.me.id || !people.enabled) return;
+    // Recheck the current queue when the browser unlocks audio. Never replay resolved requests.
+    if (!audioReady || audio.current?.state !== 'running') return;
+    const waiting = data.members.filter((member) => member.status === 'waiting');
+    if (waiting.some(({ id, joined }) => announced.current.get(id) !== joined)) notify('waiting');
+    announced.current = new Map(waiting.map(({ id, joined }) => [id, joined]));
+  }, [data, connected, audioReady, people.enabled, notify]);
 
   return { handSounds: { ...hands, prepare }, participantSounds: people };
 }

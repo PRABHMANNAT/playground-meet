@@ -20,8 +20,8 @@ const motifs = {
     [0.215, 1174.66],
   ],
   waiting: [
-    [0, 880],
-    [0.18, 880],
+    [0, 1174.66],
+    [0.29, 880],
   ],
 } as const;
 
@@ -41,8 +41,9 @@ export function playParticipantChime(ctx: AudioContext, cue: ParticipantCue) {
   const onset = ctx.currentTime + 0.005;
   notes.forEach(([offset, hz], index) => {
     const start = onset + offset;
-    const duration = index === notes.length - 1 ? 0.68 : 0.35;
-    for (const [ratio, peak, decay] of partials) {
+    const duration = cue === 'waiting' ? 0.78 : index === notes.length - 1 ? 0.68 : 0.35;
+    for (const [ratio, level, decay] of partials) {
+      const peak = cue === 'waiting' ? level * 1.3 : level;
       const end = start + duration * decay;
       const tone = ctx.createOscillator();
       const envelope = ctx.createGain();

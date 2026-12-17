@@ -67,8 +67,11 @@ export const POST = (req: Request, { params }: { params: Promise<{ id: string }>
       ]);
       invariant(m || Number(count.total) < 25, 409, 'This room has reached its 25-person limit.');
       const status = r.lobby ? 'waiting' : 'admitted';
+      // A new request after returning to preview keeps the same member ID.
       await db.query(
-        'INSERT INTO members(room,person,status,joined,avatar) VALUES($1,$2,$3,$4,$5) ON CONFLICT(room,person) DO NOTHING',
+        `INSERT INTO members(room,person,status,joined,avatar) VALUES($1,$2,$3,$4,$5)
+         ON CONFLICT(room,person) DO UPDATE SET joined=EXCLUDED.joined
+         WHERE members.status='waiting'`,
         [id, p.id, status, Date.now(), avatar ?? null],
       );
       await db.query('UPDATE rooms SET revision=revision+1 WHERE id=$1', [id]);
