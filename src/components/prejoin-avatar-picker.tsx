@@ -60,6 +60,7 @@ function CollectionPicker({
         className="avatar-collection-trigger"
         ref={trigger}
         aria-label="Avatar collection"
+        aria-describedby={id + '-current'}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={id}
@@ -76,10 +77,13 @@ function CollectionPicker({
           }
         }}
       >
-        <img src={meetingAvatarSrc(collection.options[0].id)} alt="" width={32} height={32} />
-        <span>
+        <img src={meetingAvatarSrc(collection.options[0].id)} alt="" width={26} height={26} />
+        <span id={id + '-current'}>
           <strong>{collection.label}</strong>
-          <small>{collection.options.length} avatars</small>
+          <small>
+            {collection.options.length}
+            <span className="sr-only"> avatars</span>
+          </small>
         </span>
         <ChevronDown size={15} aria-hidden="true" />
       </button>
@@ -168,8 +172,8 @@ export function PrejoinAvatarPicker({
       <summary>
         {avatar ? <img src={meetingAvatarSrc(avatar)} alt="" /> : <Avatar name={name} />}
         <span className="avatar-picker-label">
-          <span>{avatar ? 'Your avatar' : 'Choose an avatar'}</span>
-          <small>{avatar ? selectedCollection?.label : 'Your initials · Optional'}</small>
+          <span>Avatar</span>
+          <small>{avatar ? selectedCollection?.label : 'Optional'}</small>
         </span>
         <ChevronDown className="avatar-picker-chevron" size={16} />
       </summary>
@@ -180,7 +184,7 @@ export function PrejoinAvatarPicker({
           onChange={setCollectionIndex}
           disabled={disabled}
         />
-        <div className="prejoin-avatar-options">
+        <div key={visibleIndex} className="prejoin-avatar-options">
           <label title={initialsLabel}>
             <input
               type="radio"
@@ -190,7 +194,7 @@ export function PrejoinAvatarPicker({
               onChange={() => onChange(null)}
             />
             <span>
-              <Avatar name={name} /> <small>{playgroundAvatars ? 'Initials' : 'Default'}</small>
+              <Avatar name={name} />
             </span>
           </label>
           {choices.map(({ id, label }) => (

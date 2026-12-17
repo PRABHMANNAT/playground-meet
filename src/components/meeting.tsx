@@ -52,7 +52,7 @@ import { duration } from '@/lib/format';
 import { meetingPath, meetingInviteUrl } from '@/lib/meeting-links';
 import { useMeetingRecording } from '@/hooks/use-meeting-recording';
 import { usePollSounds } from '@/hooks/use-poll-sounds';
-import { useHandSounds } from '@/hooks/use-hand-sounds';
+import { useMeetingSounds } from '@/hooks/use-meeting-sounds';
 import { useTranscript } from '@/hooks/use-transcript';
 import { useCaptionTranslation } from '@/hooks/use-caption-translation';
 import { useRoomState } from '@/hooks/use-room-state';
@@ -336,7 +336,11 @@ function MeetingInterior({
     data?.clockOffset,
   );
   usePollSounds(data?.meeting.state.polls, data?.me.id);
-  const handSounds = useHandSounds(data?.events, data?.clockOffset);
+  const { handSounds, participantSounds } = useMeetingSounds(
+    room,
+    connection === ConnectionState.Connected && !data?.meeting.ended,
+    data,
+  );
   const translation = useCaptionTranslation(data?.events);
   const tracks = useTracks([
     { source: Track.Source.Camera, withPlaceholder: true },
@@ -1085,19 +1089,24 @@ function MeetingInterior({
           cameraBusy={cameraBusy}
           onEnable={camera}
         />
-        {settings === 'devices' && (
-          <button
-            type="button"
-            className="chime-setting"
-            role="switch"
-            aria-checked={handSounds.enabled}
-            onClick={handSounds.toggle}
-          >
-            <BellRing size={16} aria-hidden="true" />
-            Speaking request chime
-            <span className="chime-switch" aria-hidden="true" />
-          </button>
-        )}
+        {settings === 'devices' &&
+          [
+            { label: 'Participant sounds', sounds: participantSounds },
+            { label: 'Speaking request chime', sounds: handSounds },
+          ].map(({ label, sounds }) => (
+            <button
+              key={label}
+              type="button"
+              className="chime-setting"
+              role="switch"
+              aria-checked={sounds.enabled}
+              onClick={sounds.toggle}
+            >
+              <BellRing size={16} aria-hidden="true" />
+              {label}
+              <span className="chime-switch" aria-hidden="true" />
+            </button>
+          ))}
       </Dialog>
       <LeaveMeetingDialog
         open={leaving}
