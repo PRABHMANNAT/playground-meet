@@ -69,6 +69,33 @@ BEGIN PERFORM calendar_refresh_jobs(r.id) FROM rooms r WHERE NOT ended AND sched
  (host=NEW.person OR EXISTS(SELECT 1 FROM calendar_invites i WHERE i.room=r.id AND i.person=NEW.person AND i.response='accepted'));
  RETURN NEW; END $jobs$;
 CREATE OR REPLACE TRIGGER calendar_settings_jobs AFTER INSERT OR UPDATE ON calendar_preferences FOR EACH ROW EXECUTE FUNCTION calendar_settings_changed();
+ALTER TABLE booking_requests ADD COLUMN IF NOT EXISTS guest_zone text;
+ALTER TABLE booking_requests ADD COLUMN IF NOT EXISTS event_zone text;
+ALTER TABLE calendar_invites ADD COLUMN IF NOT EXISTS booking_guest boolean NOT NULL DEFAULT false;
+UPDATE calendar_invites i SET booking_guest=true FROM booking_requests b WHERE i.room=b.room AND b.link_secret IS NOT NULL AND NOT i.booking_guest AND i.person IS NOT NULL AND (SELECT count(*) FROM calendar_invites WHERE room=b.room)=1;
+ALTER TABLE calendar_invites ADD COLUMN IF NOT EXISTS mail_declined boolean NOT NULL DEFAULT false;
+UPDATE calendar_invites SET mail_declined=true WHERE response='declined' AND NOT mail_declined;
+CREATE TABLE IF NOT EXISTS mail_contacts(person text PRIMARY KEY REFERENCES people(id) ON DELETE CASCADE,email text NOT NULL,zone text);
+CREATE TABLE IF NOT EXISTS mail_challenges(person text PRIMARY KEY REFERENCES people(id) ON DELETE CASCADE,
+ email text NOT NULL,proof text NOT NULL,expires bigint NOT NULL,attempts integer NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS mail_occurrences(room text PRIMARY KEY REFERENCES rooms(id) ON DELETE CASCADE,
+ scope text NOT NULL,live_at bigint,checked bigint NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS mail_outbox(
+ id text PRIMARY KEY,scope text NOT NULL,room text REFERENCES rooms(id) ON DELETE CASCADE,
+ booking text REFERENCES booking_requests(id) ON DELETE CASCADE,
+ recipient text NOT NULL,reference text NOT NULL,kind text NOT NULL,starts bigint NOT NULL,
+ version integer NOT NULL,due bigint NOT NULL,status text NOT NULL DEFAULT 'queued',
+ attempts integer NOT NULL DEFAULT 0,next_attempt bigint NOT NULL,lease_until bigint,first_attempt bigint,
+ provider_id text UNIQUE,error text,created bigint NOT NULL,updated bigint NOT NULL,
+ previous bigint,series_count integer, payload text,action_hash text,action_person text,rotation text);
+CREATE INDEX IF NOT EXISTS mail_due ON mail_outbox(scope,next_attempt,due) WHERE status IN ('queued','sending');
+CREATE INDEX IF NOT EXISTS mail_room ON mail_outbox(room);
+CREATE INDEX IF NOT EXISTS mail_booking ON mail_outbox(booking);
+CREATE UNIQUE INDEX IF NOT EXISTS mail_action ON mail_outbox(action_hash);
+CREATE TABLE IF NOT EXISTS mail_mutes(room text REFERENCES rooms(id) ON DELETE CASCADE,recipient text,PRIMARY KEY(room,recipient));
+CREATE TABLE IF NOT EXISTS mail_suppressed(recipient text PRIMARY KEY,reason text NOT NULL,created bigint NOT NULL);
+CREATE TABLE IF NOT EXISTS mail_events(id text PRIMARY KEY,provider_id text NOT NULL,kind text NOT NULL,created bigint NOT NULL);
+CREATE INDEX IF NOT EXISTS mail_provider ON mail_events(provider_id);
 CREATE TABLE IF NOT EXISTS calendar_migrations(version integer PRIMARY KEY);
 DO $jobs$ BEGIN
  IF NOT EXISTS(SELECT FROM calendar_migrations WHERE version=1) THEN

@@ -9,6 +9,7 @@ import {
   reserveBookingLink,
   guestBooking,
 } from '@/lib/calendar/booking';
+import { dispatchSoon } from '@/lib/calendar/mail/worker';
 import { deliverPush } from '@/lib/calendar/push';
 import { reply } from '@/lib/calendar/store';
 import { transaction, query } from '@/lib/db';
@@ -48,6 +49,7 @@ export const POST = (req: Request) =>
     sameOrigin(req);
     const a = await body(req);
     after(deliverPush);
+    if (['book', 'withdraw'].includes(String(a.action))) dispatchSoon();
     const ip =
       process.env.VERCEL === '1'
         ? (req.headers.get('x-vercel-forwarded-for') ?? 'unknown')
@@ -58,11 +60,13 @@ export const POST = (req: Request) =>
       invariant(!a.website, 400, 'Unable to process booking.');
       const start = z.number().int().parse(a.start);
       const receipt = receiptInput.parse(a.receipt);
+      await limit('booking-source:' + digest(ip), 30, 3600000);
+      const zone = tz.optional().parse(a.zone);
       const note = bookingNote.default('').parse(a.note);
       if (quickBookingHandle.test(h)) {
         const person = await currentPerson();
         invariant(person?.account, 401, 'Sign in to book this meeting.');
-        return reserveBookingLink(h, start, person.id, receipt ?? opaqueId(), note);
+        return reserveBookingLink(h, start, person.id, receipt ?? opaqueId(), note, zone);
       }
       const email = z.email().max(254).parse(a.email).toLowerCase();
       await limit('booking-mail:' + digest(h + email), 5, 3600000);
@@ -79,6 +83,7 @@ export const POST = (req: Request) =>
           .optional()
           .parse(a.expected),
         note,
+        zone,
       );
     }
     const token = z

@@ -5,7 +5,10 @@ import { transaction } from '@/lib/db';
 import { meetingId } from '@/lib/ids';
 import { limit } from '@/lib/rate-limit';
 import { emptyState } from '@/lib/types';
-import { checkFree, createRoom, lockHost } from '@/lib/calendar/store';
+import { hasMailbox, plan } from '@/lib/calendar/mail/planner';
+import { dispatchSoon } from '@/lib/calendar/mail/worker';
+import { invariant } from '@/lib/errors';
+import { attachInvites, checkFree, createRoom, lockHost } from '@/lib/calendar/store';
 import { reconcileListedMeetings } from '@/lib/meeting-lifecycle';
 import { listMeetingHistory } from '@/lib/meeting-history';
 export const GET = (req: Request) =>
@@ -22,10 +25,28 @@ export const POST = (req: Request) =>
     const input = roomInput.parse(await body(req));
     if (input.scheduledAt) {
       const start = input.scheduledAt;
+      dispatchSoon();
       return transaction(async (db) => {
         await lockHost(db, p.id);
         await checkFree(db, p.id, { start, minutes: 30 });
-        return { id: await createRoom(db, p.id, input.title, start, 30, {}, input.lobby) };
+        if (input.invites.length)
+          invariant(
+            await hasMailbox(db, p.id),
+            403,
+            'Verify your email before inviting guests, or leave the field empty to share a link.',
+          );
+        const id = await createRoom(
+          db,
+          p.id,
+          input.title,
+          start,
+          30,
+          { zone: input.zone },
+          input.lobby,
+        );
+        await attachInvites(db, id, p.id, input.invites, input.title);
+        await plan(db, { room: id }, { initial: true });
+        return { id };
       });
     }
     const id = meetingId(),

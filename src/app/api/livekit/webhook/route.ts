@@ -1,3 +1,5 @@
+import { hostJoined } from '@/lib/calendar/mail/live';
+import { dispatchSoon } from '@/lib/calendar/mail/worker';
 import { WebhookReceiver } from 'livekit-server-sdk';
 import { mediaConfig, roomService } from '@/lib/livekit';
 import { query, store } from '@/lib/db';
@@ -28,5 +30,9 @@ export async function POST(req: Request) {
   }
   if (['participant_joined', 'participant_left', 'room_finished'].includes(event.event))
     await recordAttendance((await store()).db, event);
+  if (event.event === 'participant_joined') {
+    await hostJoined(event);
+    dispatchSoon();
+  }
   return new Response('OK');
 }

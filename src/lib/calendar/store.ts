@@ -1,3 +1,4 @@
+import { plan } from './mail/planner';
 import { z } from 'zod';
 import { query, transaction, type DB } from '../db';
 import { invariant } from '../errors';
@@ -105,6 +106,7 @@ export async function attachInvites(
   addresses: string[],
   title: string,
 ) {
+  const added: string[] = [];
   for (const raw of new Set(addresses.map((a) => a.trim().toLowerCase()))) {
     const email = z.email().safeParse(raw).success,
       address = email ? raw : raw.replace(/^@/, '');
@@ -128,12 +130,14 @@ export async function attachInvites(
       ).rows.length
     )
       continue;
-    const inserted = await db.query(
+    const inserted = await db.query<{ id: string }>(
       'INSERT INTO calendar_invites(id,room,address,person) VALUES($1,$2,$3,$4) ON CONFLICT(room,address) DO NOTHING RETURNING id',
       [opaqueId(), id, address, recipient?.id ?? null],
     );
+    if (inserted.rows.length) added.push(inserted.rows[0].id);
     if (inserted.rows.length) await notify(db, recipient?.id, id, 'Invitation · ' + title);
   }
+  return added;
 }
 export async function owned(db: DB, room: string, host: string) {
   const [r] = (
@@ -142,10 +146,11 @@ export async function owned(db: DB, room: string, host: string) {
       title: string;
       ended: boolean;
       scheduled_at: string;
+      duration_minutes: number;
       calendar_version: number;
       started: boolean;
     }>(
-      `SELECT id,title,ended,scheduled_at,calendar_version,state ? 'lifecycle' AS started FROM rooms WHERE id=$1 AND host=$2 AND scheduled_at IS NOT NULL FOR UPDATE`,
+      `SELECT id,title,ended,scheduled_at,duration_minutes,calendar_version,state ? 'lifecycle' AS started FROM rooms WHERE id=$1 AND host=$2 AND scheduled_at IS NOT NULL FOR UPDATE`,
       [room, host],
     )
   ).rows;
@@ -175,7 +180,7 @@ export async function schedule(
         reminders: data.reminders,
         ...(series && { series }),
       };
-      let id;
+      let id, previous: number | undefined;
       if (edit) {
         const r = await owned(db, edit.id, host);
         invariant(
@@ -184,6 +189,12 @@ export async function schedule(
           'Meeting changed. Refresh and try again.',
         );
         id = r.id;
+        if (
+          r.title !== data.title ||
+          Number(r.scheduled_at) !== start ||
+          r.duration_minutes !== data.minutes
+        )
+          previous = Number(r.scheduled_at);
         await db.query(
           'UPDATE rooms SET title=$2,scheduled_at=$3,duration_minutes=$4,schedule_info=schedule_info||$5::jsonb,calendar_version=calendar_version+1 WHERE id=$1',
           [id, data.title, start, data.minutes, JSON.stringify(info)],
@@ -197,7 +208,17 @@ export async function schedule(
       } else {
         id = await createRoom(db, host, data.title, start, data.minutes, info);
       }
-      await attachInvites(db, id, host, data.invites, data.title);
+      const added = await attachInvites(db, id, host, data.invites, data.title);
+      await plan(
+        db,
+        { room: id },
+        {
+          initial: !edit && !ids.length,
+          added: edit ? added : [],
+          previous,
+          seriesCount: dates.length,
+        },
+      );
       ids.push(id);
     }
     return { ids };
@@ -216,6 +237,7 @@ export async function cancel(db: DB, id: string, host: string) {
     [id],
   );
   await db.query("UPDATE booking_requests SET status='cancelled' WHERE room=$1", [id]);
+  await plan(db, { room: id });
   for (const i of (
     await db.query<{ person: string | null }>('SELECT person FROM calendar_invites WHERE room=$1', [
       id,
@@ -241,7 +263,7 @@ export async function removeFromCalendar(db: DB, id: string, person: string) {
 
 export async function reply(
   db: DB,
-  identity: { person: string; id: string } | { token: string },
+  identity: { person: string; id: string } | { token: string } | { external: string },
   response: Exclude<Answer, 'pending'>,
 ) {
   if ('person' in identity) await lockHost(db, identity.person);
@@ -258,16 +280,28 @@ export async function reply(
       response: Answer;
     }>(
       `SELECT i.id,i.room,i.person,r.host,r.title,i.address,r.scheduled_at AS start,r.duration_minutes AS minutes,i.response FROM calendar_invites i JOIN rooms r ON r.id=i.room WHERE NOT r.ended AND ` +
-        ('token' in identity ? 'i.token_hash=$1 AND i.person IS NULL' : 'i.person=$1 AND i.id=$2') +
+        ('token' in identity
+          ? 'i.token_hash=$1 AND i.person IS NULL'
+          : 'external' in identity
+            ? 'i.id=$1 AND i.person IS NULL'
+            : 'i.person=$1 AND i.id=$2') +
         ' FOR UPDATE OF r,i',
-      'token' in identity ? [digest(identity.token)] : [identity.person, identity.id],
+      'token' in identity
+        ? [digest(identity.token)]
+        : 'external' in identity
+          ? [identity.external]
+          : [identity.person, identity.id],
     )
   ).rows;
   invariant(i, 404, 'Invitation unavailable.');
   if (i.response === response) return;
   if (i.person && response === 'accepted')
     await checkFree(db, i.person, { start: Number(i.start), minutes: i.minutes }, i.room);
-  await db.query('UPDATE calendar_invites SET response=$2 WHERE id=$1', [i.id, response]);
+  await db.query(
+    "UPDATE calendar_invites SET response=$2,mail_declined=CASE WHEN $2='accepted' THEN false WHEN $2='declined' THEN true ELSE mail_declined END WHERE id=$1",
+    [i.id, response],
+  );
+  await plan(db, { room: i.room }, { backfill: true });
   await notify(db, i.host, i.room, i.address + ' · ' + response + ' · ' + i.title);
 }
 export async function inviteLink(db: DB, host: string, id: string) {

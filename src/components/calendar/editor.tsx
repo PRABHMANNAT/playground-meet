@@ -133,6 +133,10 @@ export function EventEditor({
             defaultValue={duplicate ? event?.invites.map((i) => i.address).join(', ') : ''}
           />
         </label>
+        <small>
+          Email requires a verified organiser and enabled delivery. Members can verify in Reminder
+          preferences. You can also share a link.
+        </small>
         <details>
           <summary>Meeting options</summary>
           <label>

@@ -15,6 +15,7 @@ import { useRouter } from 'next/navigation';
 import { request } from '@/lib/client';
 import { meetingPath, meetingInviteUrl } from '@/lib/meeting-links';
 import { useToast } from './providers';
+import { MailSettings } from './calendar/mail-settings';
 import { SchedulePicker } from './schedule-picker';
 import { BookingLinkForm } from './calendar/booking-link-form';
 import { scheduledTimestamp } from '@/lib/schedule-date-time';
@@ -90,6 +91,13 @@ export function MeetingForm({
             title: f.get('title'),
             lobby: true,
             scheduledAt,
+            ...(scheduledAt && {
+              zone,
+              invites: String(f.get('invites') ?? '')
+                .split(',')
+                .map((v) => v.trim())
+                .filter(Boolean),
+            }),
           });
           if (scheduledAt !== undefined) {
             setScheduled({
@@ -157,6 +165,7 @@ export function MeetingForm({
           <p id="schedule-zone" className="muted">
             Your time zone: {zone}. Guests see the time in their own time zone.
           </p>
+          <MailSettings invite onGuest={quickSchedule ? undefined : onChange} />
           {scheduleError && (
             <p id="schedule-error" className="error-message" role="alert">
               {scheduleError}

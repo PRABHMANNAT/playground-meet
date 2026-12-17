@@ -1,3 +1,4 @@
+import { plan } from './mail/planner';
 import { Temporal } from '@js-temporal/polyfill';
 import { query, transaction, type DB } from '../db';
 import { opaqueId, digest } from '../ids';
@@ -147,6 +148,7 @@ export async function reserveBookingLink(
   guestId: string,
   receipt: string,
   guestNote = '',
+  guestZone?: string,
 ) {
   return transaction(async (db) => {
     const { id: host } = await bookingLink(db, handle);
@@ -190,8 +192,8 @@ export async function reserveBookingLink(
     );
     const room = await createRoom(db, host, title, start, minutes, { zone: settings.zone });
     await db.query(
-      `INSERT INTO booking_requests(id,host,starts,minutes,label,email,name,status,room,policy,secret,guest_note,link_secret)
-       VALUES($1,$2,$3,$4,$5,'',$6,'confirmed',$7,$8,$9,$10,$11)`,
+      `INSERT INTO booking_requests(id,host,starts,minutes,label,email,name,status,room,policy,secret,guest_note,link_secret,guest_zone,event_zone)
+       VALUES($1,$2,$3,$4,$5,'',$6,'confirmed',$7,$8,$9,$10,$11,$12,$13)`,
       [
         opaqueId(),
         host,
@@ -204,13 +206,16 @@ export async function reserveBookingLink(
         secret,
         guestNote,
         link.secret,
+        guestZone ?? null,
+        settings.zone,
       ],
     );
     await db.query(
-      "INSERT INTO calendar_invites(id,room,address,person,response) VALUES($1,$2,$3,$4,'accepted')",
+      "INSERT INTO calendar_invites(id,room,address,person,response,booking_guest) VALUES($1,$2,$3,$4,'accepted',true)",
       [opaqueId(), room, guest.address ?? guest.name, guestId],
     );
     await db.query('UPDATE booking_links SET used=true WHERE secret=$1', [link.secret]);
+    await plan(db, { room }, { initial: true });
     await notify(db, host, room, 'Booking confirmed · ' + guest.name + ' · ' + title);
     await notify(db, guestId, room, 'Booking confirmed · ' + title);
     return { token: receipt, room, status: 'confirmed' };
@@ -259,6 +264,7 @@ export async function reserve(
   receipt = opaqueId(),
   expected?: { title: string; minutes: number },
   guestNote = '',
+  guestZone?: string,
 ) {
   return transaction(async (db) => {
     const owner = await published(db, handle);
@@ -302,7 +308,7 @@ export async function reserve(
       ? null
       : await createRoom(db, owner.id, kind.title, start, kind.minutes, { zone: p.zone });
     await db.query(
-      'INSERT INTO booking_requests(id,host,starts,minutes,label,email,name,status,room,policy,secret,guest_note) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)',
+      'INSERT INTO booking_requests(id,host,starts,minutes,label,email,name,status,room,policy,secret,guest_note,guest_zone,event_zone) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)',
       [
         id,
         owner.id,
@@ -316,9 +322,12 @@ export async function reserve(
         p.cancelHours,
         digest(token),
         guestNote,
+        guestZone ?? null,
+        p.zone,
       ],
     );
     if (room) await bookingAttendee(db, room, email);
+    await plan(db, { room, booking: id }, { initial: true });
     await notify(
       db,
       owner.id,
@@ -349,6 +358,7 @@ export async function decideBooking(host: string, id: string, approve: boolean) 
         starts: string;
         minutes: number;
         label: string;
+        event_zone: string | null;
         email: string;
         status: string;
       }>('SELECT * FROM booking_requests WHERE id=$1 AND host=$2 FOR UPDATE', [id, host])
@@ -358,7 +368,9 @@ export async function decideBooking(host: string, id: string, approve: boolean) 
     if (approve) {
       invariant(Number(r.starts) > Date.now(), 409, 'This time has passed.');
       await checkFree(db, host, { start: Number(r.starts), minutes: r.minutes }, '', id);
-      room = await createRoom(db, host, r.label, Number(r.starts), r.minutes);
+      room = await createRoom(db, host, r.label, Number(r.starts), r.minutes, {
+        zone: r.event_zone ?? 'UTC',
+      });
       await bookingAttendee(db, room, r.email);
     }
     await db.query('UPDATE booking_requests SET room=$2,status=$3 WHERE id=$1', [
@@ -366,6 +378,7 @@ export async function decideBooking(host: string, id: string, approve: boolean) 
       room,
       approve ? 'confirmed' : 'declined',
     ]);
+    await plan(db, { room, booking: id }, { initial: true });
     return { room };
   });
 }
@@ -413,6 +426,7 @@ export async function guestBooking(token: string, remove = false) {
       );
       if (r.room) await cancel(db, r.room, r.host);
       await db.query("UPDATE booking_requests SET status='cancelled' WHERE id=$1", [r.id]);
+      if (!r.room) await plan(db, { booking: r.id });
       await notify(db, r.host, r.room, 'Booking cancelled · ' + r.title);
       r.status = 'cancelled';
     }

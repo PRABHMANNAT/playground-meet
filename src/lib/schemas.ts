@@ -1,3 +1,4 @@
+import { eventInput, tz } from './calendar/model';
 import { validReaction } from './reaction-library';
 import { z } from 'zod';
 import { maxBrowserUrl, parseBrowserUrl } from './browser-url';
@@ -41,6 +42,8 @@ export const credentials = z
   })
   .refine(oneIdentifier, 'Enter a username or email.');
 export const roomInput = z.object({
+  invites: eventInput.shape.invites,
+  zone: tz.default('UTC'),
   title: z.string().trim().min(1).max(100),
   lobby: z.boolean().default(true),
   scheduledAt: z

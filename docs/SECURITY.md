@@ -27,3 +27,11 @@ Private notes stay in sessionStorage in the current tab. Shared notes are visibl
 CSP allows inline scripts/styles for Next.js hydration and Motion. Production hardening can add per-request nonces and remove unsafe-eval (currently retained for development compatibility). This is not a claim of an independent security audit. No secrets belong in NEXT_PUBLIC_ variables, Git, screenshots, or client logs.
 
 Report security findings privately to the repository owner; avoid posting credentials or private meeting content in a public issue.
+
+## Transactional email
+
+The From and Reply-To addresses are pinned to contact@tryplayground.net. Give the runtime a sending-only key restricted to the verified domain. Use separate preview databases and secrets. Production jobs require production mode and the intended HTTPS origin. Each message has a single recipient. Verified calendar addresses take precedence over separate notification contacts, and public booking input cannot accept a member’s invitation.
+
+A six-digit challenge is bound to the current person, stored as a keyed digest and consumed once within ten minutes. Five guesses are allowed. Verification never links an invitation or changes login. Address and source quotas limit challenges and bookings. Delivery limits count individual messages across repeats (500 per organiser and 40 per mailbox per hour). Disable link and open tracking. Email actions expire after 14 days and use a fragment and digest independent of the manual RSVP and reservation secrets. Reading a link never changes state. A changed invitation owner or manual token invalidates old actions.
+
+Restrict database access like access to the mail provider. The pending retry body contains recipient data and scoped links until the job finishes or is invalidated. Operational results use mailbox digests, provider IDs and generic errors. Signed Svix events are deduplicated by message ID. Bounces and complaints suppress future sends by address digest. Inspect aggregate counts and provider status without logging bodies, links, headers or addresses.

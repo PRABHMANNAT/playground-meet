@@ -6,6 +6,7 @@ export const tz = z
   .max(80)
   .refine((v) => {
     try {
+      if (/^[+-]/.test(v)) return false;
       new Intl.DateTimeFormat('en', { timeZone: v });
       return true;
     } catch {
@@ -22,6 +23,10 @@ export const preferences = z.object({
   volume: z.number().min(0).max(1),
   dnd: z.boolean(),
   minutes: offsets,
+  email60: z.boolean().default(true),
+  email15: z.boolean().default(true),
+  emailLive: z.boolean().default(true),
+  zone: tz.optional(),
   sound: reminderSounds.default('glass'),
 });
 export const defaultPrefs = preferences.parse({ volume: 0.65, dnd: false, minutes: [15, 5, 1, 0] });

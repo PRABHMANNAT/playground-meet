@@ -1,3 +1,4 @@
+import { dispatchSoon } from '@/lib/calendar/mail/worker';
 import { after } from 'next/server';
 import { z } from 'zod';
 import { api, body, sameOrigin } from '@/lib/http';
@@ -70,6 +71,7 @@ export const POST = (req: Request) =>
     await limit('calendar:' + person, 100);
     const key = () => z.string().min(1).max(90).parse(a.id);
     after(deliverPush);
+    if (['create', 'edit', 'cancel', 'decision'].includes(String(a.action))) dispatchSoon();
     switch (a.action) {
       case 'create':
         await limit('create:' + person, 10);

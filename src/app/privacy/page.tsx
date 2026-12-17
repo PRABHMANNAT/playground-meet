@@ -33,7 +33,11 @@ export default function Privacy() {
           responses. A published booking page shows your chosen profile, meeting types and available
           times. Guests share their name, email and any booking note with the host. A private guest
           link lets its holder respond or manage that booking. Desktop notifications use your
-          browser’s push service when you enable them.
+          browser’s push service when you enable them. When email is enabled, Meet sends each
+          recipient’s address, meeting title, organiser, time and relevant links to Resend for
+          individual delivery. Meet stores delivery attempts and suppresses bounced or
+          complained-about addresses. Booking notes are excluded. You can mute reminders from an
+          email or change them under Reminder preferences.
         </p>
         <h2>Meeting attendance</h2>
         <p>

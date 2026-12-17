@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { AudioLines, Bell, Check, Moon, Volume2, Square, Monitor, X } from 'lucide-react';
 import { MeetingOptionPicker } from '../meeting-option-picker';
 import { act, countdown } from './shared';
+import { MailSettings } from './mail-settings';
 import type { ReminderRoom } from '@/lib/calendar/reminders';
 import { defaultPrefs, roomPath, type ReminderSound } from '@/lib/calendar/model';
 let audio: AudioContext | undefined;
@@ -190,6 +191,10 @@ export function ReminderSettings({
               sound,
               volume,
               dnd: f.has('dnd'),
+              zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+              email60: f.has('email60'),
+              email15: f.has('email15'),
+              emailLive: f.has('emailLive'),
               minutes: String(f.get('times'))
                 .split(',')
                 .filter((s) => s.trim())
@@ -267,6 +272,20 @@ export function ReminderSettings({
         </div>
       </div>
       <small>Keep Meet open for timed sounds. Desktop delivery depends on browser settings.</small>
+      <details>
+        <summary>Email reminders</summary>
+        <small>
+          Do Not Disturb affects browser alerts and sounds. These switches only affect email
+          reminders. Meeting confirmations, changes and cancellations still arrive.
+        </small>
+        {(['email60', 'email15', 'emailLive'] as const).map((key, i) => (
+          <label className="cal-dnd" key={key}>
+            <span>{['1 hour before', '15 minutes before', 'When the host connects'][i]}</span>
+            <input role="switch" type="checkbox" name={key} defaultChecked={prefs[key] ?? true} />
+          </label>
+        ))}
+        <MailSettings />
+      </details>
       <div className="cal-reminder-actions">
         <button
           type="button"

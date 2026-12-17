@@ -224,6 +224,7 @@ export function PublicBooking({
       const booking = await guest<{ token: string; status: string }>('book', {
         ...details,
         receipt: receipt.current.token,
+        zone,
         expected: kind,
         host: handle,
         type,

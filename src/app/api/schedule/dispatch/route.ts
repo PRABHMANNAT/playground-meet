@@ -1,3 +1,5 @@
+import { dispatchMail } from '@/lib/calendar/mail/worker';
+import { checkPresence } from '@/lib/calendar/mail/live';
 import { timingSafeEqual, createHash } from 'node:crypto';
 import { api } from '@/lib/http';
 import { invariant } from '@/lib/errors';
@@ -13,6 +15,13 @@ export const GET = (req: Request) =>
       403,
       'Access denied.',
     );
-    await deliverPush();
-    return { ok: true };
+    const [push, mail] = await Promise.allSettled([
+      deliverPush(),
+      (async () => {
+        const presenceFailures = await checkPresence().catch(() => 1);
+        return { presenceFailures: presenceFailures ?? 0, ...(await dispatchMail()) };
+      })(),
+    ]);
+    const failures = Number(push.status === 'rejected') + Number(mail.status === 'rejected');
+    return { ok: !failures, failures, mail: mail.status === 'fulfilled' ? mail.value : {} };
   });
