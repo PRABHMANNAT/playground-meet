@@ -997,44 +997,108 @@
   width: 1px;
 }
 .cal-incoming {
+  --edge: clamp(10px, 3vw, 20px);
   position: fixed;
   z-index: 950;
-  right: 20px;
-  bottom: 20px;
-  width: min(340px, calc(100vw - 40px));
-  padding: 20px;
-  border-radius: 16px;
-  background: #242720;
-  border: 1px solid #55584e;
-  color: white;
-  box-shadow: 0 10px 45px #0003;
-  display: grid;
-  gap: 8px;
+  right: max(var(--edge), env(safe-area-inset-right));
+  bottom: max(var(--edge), env(safe-area-inset-bottom));
+  width: min(328px, calc(100% - 2 * var(--edge)));
+  padding: 18px 20px 16px;
+  border: 1px solid #333;
+  border-radius: 20px;
+  background: #000;
+  color: #fff;
+  box-shadow:
+    0 12px 36px #0003,
+    0 2px 6px #0002;
+  line-height: 1.4;
 }
-.cal-incoming > button:first-child {
+.cal-incoming-close {
   position: absolute;
-  right: 12px;
-  top: 12px;
-}
-.cal-incoming img {
+  top: 7px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #a3a3a3;
   border-radius: 50%;
 }
-.cal-incoming div:last-child {
+.cal-incoming-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin-right: 30px;
+  font-size: 18px;
+  line-height: 1.25;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+.cal-incoming-meta {
   display: flex;
-  gap: 12px;
-}
-.cal-incoming a,
-.cal-incoming div:last-child button {
-  border-radius: 6px;
-  background: #e9edde;
-  color: #20251c;
-  padding: 6px 10px;
-}
-.cal-incoming span {
+  align-items: center;
+  gap: 7px;
+  margin-top: 5px;
+  color: #aaa;
   font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
 }
-.cal-incoming button {
-  cursor: pointer;
+.cal-incoming-host {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cal-incoming-meta [role='timer'] {
+  font-variant-numeric: tabular-nums;
+  color: #d2d2d2;
+}
+.cal-incoming-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 17px;
+}
+.cal-incoming-actions > * {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 24px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition:
+    background 150ms ease,
+    transform 150ms ease;
+}
+.cal-incoming-actions a {
+  background: white;
+  color: #111;
+  font-weight: 700;
+}
+.cal-incoming-actions button {
+  color: #cecece;
+}
+.cal-incoming-actions a:hover {
+  background: #e6e6e6;
+}
+.cal-incoming-actions button:hover {
+  background: #1c1c1c;
+  color: white;
+}
+.cal-incoming-close:hover {
+  color: white;
+}
+.cal-incoming-actions > :active {
+  transform: scale(0.97);
+}
+.cal-incoming :focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.cal-incoming-close:focus-visible {
+  outline-offset: -6px;
 }
 @media (max-width: 620px) {
   .cal-workspace {

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { usePathname } from 'next/navigation';
-import { AudioLines, Bell, Check, Moon, Volume2, Square, Monitor, X } from 'lucide-react';
+import { AudioLines, Check, Moon, Volume2, Square, Monitor, X } from 'lucide-react';
 import { MeetingOptionPicker } from '../meeting-option-picker';
 import { act, countdown } from './shared';
 import { MailSettings } from './mail-settings';
@@ -508,29 +508,36 @@ export function CalendarAlerts() {
     return () => clearInterval(t);
   }, [alert]);
   if (!alert) return null;
+  const remaining = alert.start - now;
+  const seconds = Math.ceil(remaining / 1000);
+  const timing =
+    seconds <= 0
+      ? 'Starting now'
+      : 'Starts in ' + (seconds < 60 ? seconds + 's' : countdown(remaining));
   const dismiss = () => {
     stopChime();
     show(null);
     channel.current?.postMessage('clear');
   };
   return (
-    <aside className="cal-incoming" role="status">
-      <button aria-label="Dismiss reminder" onClick={dismiss}>
-        <X size={17} />
+    <aside className="cal-incoming" aria-label="Meeting reminder">
+      <button className="cal-incoming-close" aria-label="Dismiss reminder" onClick={dismiss}>
+        <X size={17} aria-hidden="true" />
       </button>
-      {alert.photo ? <img src={alert.photo} width="36" height="36" alt="" /> : <Bell size={22} />}
-      <strong>{alert.title}</strong>
-      <div className="cal-initials">
-        {alert.people.map((p) => (
-          <span key={p} title={p}>
-            {p[0].toUpperCase()}
-          </span>
-        ))}
+      <div className="cal-incoming-title" role="status" title={alert.title}>
+        <span className="sr-only">{seconds <= 0 ? 'Starting now, ' : 'Meeting reminder for '}</span>
+        {alert.title}
       </div>
-      <span>
-        {alert.organizer} · {now >= alert.start ? 'Starting now' : countdown(alert.start - now)}
-      </span>
-      <div>
+      <div className="cal-incoming-meta">
+        <span className="cal-incoming-host" title={alert.organizer}>
+          {alert.organizer}
+        </span>
+        <span aria-hidden="true">·</span>
+        <span role="timer" aria-live="off">
+          {timing}
+        </span>
+      </div>
+      <div className="cal-incoming-actions">
         <a href={roomPath(alert.id)} onClick={dismiss}>
           Join meeting
         </a>
