@@ -382,3 +382,49 @@ test('push jobs claim once, retry a transient transport error and revoke devices
     (await db.query('SELECT * FROM calendar_push WHERE person=$1', [person])).rows,
   ).toHaveLength(0);
 });
+test.each([false, true])(
+  'early cron tick rechecks push after the grace period (open tab claims: %s)',
+  async (tabClaims) => {
+    const person = tabClaims ? 'open-tab' : 'closed-tab';
+    const start = Date.now() + minute;
+    const device = 'https://fcm.googleapis.com/' + person;
+    await pushIdentity(true);
+    await db.query('INSERT INTO people(id,name,account,username) VALUES ($1,$1,true,$1)', [person]);
+    await db.query('INSERT INTO sessions(hash,person,expires) VALUES($1,$1,$2)', [
+      person,
+      start + minute,
+    ]);
+    await db.query(
+      'INSERT INTO calendar_push(person,endpoint,subscription,session_hash) VALUES($1,$2,$3,$1)',
+      [person, device, JSON.stringify({ endpoint: device })],
+    );
+    const {
+      ids: [room],
+    } = await schedule(
+      person,
+      eventInput.parse({ title: 'Early tick', start, minutes: 5, zone: 'UTC', reminders: [1] }),
+    );
+    const send = vi
+      .mocked(webpush.sendNotification)
+      .mockReset()
+      .mockResolvedValue({ statusCode: 201, headers: {}, body: '' });
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    try {
+      vi.setSystemTime(start - minute + 2000);
+      const tick = deliverPush({ waitForOpenTabs: true });
+      await vi.waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(0));
+      expect(send).not.toHaveBeenCalled();
+      if (tabClaims) expect(await claim(person, room, start, 1)).toEqual({ deliver: true });
+      await vi.advanceTimersByTimeAsync(10000);
+      await tick;
+      await deliverPush();
+      expect(send).toHaveBeenCalledTimes(tabClaims ? 0 : 1);
+      expect(
+        (await db.query('SELECT 1 FROM calendar_notices WHERE room=$1', [room])).rows,
+      ).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+      await db.query('DELETE FROM sessions WHERE hash=$1', [person]);
+    }
+  },
+);

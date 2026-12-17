@@ -54,20 +54,32 @@ export const subscription = z.object({
     p256dh: z.string().regex(/^[\w-]{87}$/),
   }),
 });
-export async function deliverPush() {
+const tabGraceMs = 10_000;
+
+export async function deliverPush({ waitForOpenTabs = false } = {}) {
   const keys = await pushIdentity();
   if (!keys) return;
   const { subject, publicKey, privateKey } = keys;
   // Allow an open tab to claim first. A wake-up from another session can deliver
   // a standard push when the recipient's browser is closed.
   const now = Date.now();
-  await query(
-    `WITH due AS (SELECT j.* FROM calendar_jobs j WHERE due BETWEEN $1::bigint-60000 AND $1::bigint-10000
- AND EXISTS(SELECT 1 FROM calendar_push s JOIN sessions t ON t.hash=s.session_hash WHERE s.person=j.person AND t.expires>$1)
- AND NOT EXISTS(SELECT 1 FROM meeting_attendance a WHERE a.room=j.room AND a.person=j.person AND a.joined_at IS NOT NULL)
- ORDER BY due LIMIT 100), claimed AS (INSERT INTO calendar_alerts SELECT person,room,starts,offset_min FROM due ON CONFLICT DO NOTHING RETURNING *)
- INSERT INTO calendar_notices(person,room,message,created) SELECT c.person,c.room,CASE WHEN c.offset_min=0 THEN 'Starting now' ELSE 'In '||c.offset_min||' min' END||' · '||r.title,$1 FROM claimed c JOIN rooms r ON r.id=c.room WHERE NOT r.ended`,
-    [now],
+  const [pending] = await query<{ latest: number | null }>(
+    `WITH due AS (
+       SELECT j.* FROM calendar_jobs j WHERE due BETWEEN $1::bigint-60000 AND $1
+       AND EXISTS(SELECT 1 FROM calendar_push s JOIN sessions t ON t.hash=s.session_hash WHERE s.person=j.person AND t.expires>$1)
+       AND NOT EXISTS(SELECT 1 FROM meeting_attendance a WHERE a.room=j.room AND a.person=j.person AND a.joined_at IS NOT NULL)
+       AND NOT EXISTS(SELECT 1 FROM calendar_alerts a WHERE (a.person,a.room,a.starts,a.offset_min)=(j.person,j.room,j.starts,j.offset_min))
+       ORDER BY due LIMIT 100
+     ), claimed AS (
+       INSERT INTO calendar_alerts SELECT person,room,starts,offset_min FROM due WHERE due<=$2
+       ON CONFLICT DO NOTHING RETURNING *
+     ), notified AS (
+       INSERT INTO calendar_notices(person,room,message,created)
+       SELECT c.person,c.room,CASE WHEN c.offset_min=0 THEN 'Starting now' ELSE 'In '||c.offset_min||' min' END||' · '||r.title,$1
+       FROM claimed c JOIN rooms r ON r.id=c.room WHERE NOT r.ended
+     )
+     SELECT max(due)::float8 AS latest FROM due WHERE due>$2`,
+    [now, now - tabGraceMs],
   );
   await query(
     `WITH batch AS (UPDATE calendar_notices SET pushed=true WHERE id IN (SELECT id FROM calendar_notices WHERE NOT pushed AND created>$1 ORDER BY id LIMIT 64 FOR UPDATE SKIP LOCKED) RETURNING id,person)
@@ -118,4 +130,11 @@ export async function deliverPush() {
     'DELETE FROM calendar_deliveries WHERE attempts>=6 OR notice IN (SELECT id FROM calendar_notices WHERE created<$1)',
     [now - 86400000],
   );
+  // Only the minute scheduler waits. Its next tick would miss the 60-second
+  // delivery window. Recheck eligibility in case a tab claimed or cancelled the alert.
+  if (waitForOpenTabs && pending.latest !== null) {
+    const remaining = pending.latest + tabGraceMs - Date.now();
+    if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
+    await deliverPush();
+  }
 }

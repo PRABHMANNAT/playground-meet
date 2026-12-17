@@ -16,7 +16,7 @@ export const GET = (req: Request) =>
       'Access denied.',
     );
     const [push, mail] = await Promise.allSettled([
-      deliverPush(),
+      deliverPush({ waitForOpenTabs: true }),
       (async () => {
         const presenceFailures = await checkPresence().catch(() => 1);
         return { presenceFailures: presenceFailures ?? 0, ...(await dispatchMail()) };
