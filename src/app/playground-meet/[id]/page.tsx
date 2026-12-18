@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { title, description } = meetingPreview(room);
   const url = meetingInviteUrl(id, publicOrigin());
   const image = {
-    url: `${url}/preview.png?v=${room.version}-${Number(room.ended)}`,
+    url: `${url}/preview.png?v=2-${room.version}-${Number(room.ended)}`,
     type: 'image/png',
     width: 1200,
     height: 630,

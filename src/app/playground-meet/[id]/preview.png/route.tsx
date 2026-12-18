@@ -13,7 +13,7 @@ function Clock({ time }: { time: string }) {
   const h = point(hour * 30 + minute / 2, 106);
   const m = point(minute * 6, 160);
   return (
-    <svg width="380" height="380" viewBox="0 0 440 440">
+    <svg width="296" height="296" viewBox="0 0 440 440">
       <circle cx="220" cy="220" r="217" fill="#191919" stroke="#353535" strokeWidth="2" />
       {Array.from({ length: 60 }, (_, i) => {
         const major = i % 5 === 0;
@@ -69,17 +69,18 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         background: '#0b0b0b',
         color: '#fafafa',
         fontFamily: 'Manrope',
-        padding: '64px 68px',
+        // WhatsApp Web crops the outer edges of the 1200 × 630 thumbnail.
+        padding: '106px 176px',
         flexDirection: 'column',
         justifyContent: 'space-between',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', fontSize: 42, letterSpacing: -2 }}>
+      <div style={{ display: 'flex', alignItems: 'center', fontSize: 36, letterSpacing: -1.6 }}>
         <img
           src={`data:image/png;base64,${icon.toString('base64')}`}
-          width={54}
-          height={54}
-          style={{ marginRight: 16 }}
+          width={46}
+          height={46}
+          style={{ marginRight: 12 }}
           alt=""
         />
         playground.
@@ -90,7 +91,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
             borderRadius: 30,
             color: '#111',
             background: '#fafafa',
-            fontSize: 26,
+            fontSize: 22,
             letterSpacing: -1,
           }}
         >
@@ -98,17 +99,17 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         </span>
       </div>
       {schedule && (
-        <div style={{ display: 'flex', position: 'absolute', top: 125, right: 58 }}>
+        <div style={{ display: 'flex', position: 'absolute', top: 167, right: 176 }}>
           <Clock time={schedule.time} />
         </div>
       )}
       <div
         style={{
           display: 'block',
-          width: schedule ? 665 : 1060,
-          fontSize: headline.length > 30 ? 64 : 82,
+          width: schedule ? 522 : 848,
+          fontSize: headline.length > 26 ? 54 : 70,
           lineHeight: 1.12,
-          letterSpacing: -3,
+          letterSpacing: -2,
           lineClamp: 2,
           wordBreak: 'break-word',
           overflow: 'hidden',
@@ -121,13 +122,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
           display: 'flex',
           flexDirection: 'column',
           letterSpacing: -1,
-          fontSize: 36,
+          fontSize: 32,
           color: '#c9c9c9',
         }}
       >
         {schedule ? (
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span style={{ color: '#fafafa', fontSize: 42, marginBottom: 8 }}>{schedule.time}</span>
+            <span style={{ color: '#fafafa', fontSize: 36, marginBottom: 6 }}>{schedule.time}</span>
             <span>
               {schedule.date} · {schedule.duration}
             </span>
