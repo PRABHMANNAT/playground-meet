@@ -79,6 +79,22 @@ export function MeetingForm({
           setScheduleError('Choose a future date and time.');
           return;
         }
+        const invites = String(f.get('invites') ?? '')
+          .split(',')
+          .map((v) => v.trim())
+          .filter(Boolean);
+        const verification =
+          e.currentTarget.elements.namedItem('notificationCode') ??
+          e.currentTarget.elements.namedItem('notificationEmail');
+        if (invites.length && verification instanceof HTMLInputElement) {
+          verification.focus();
+          toast(
+            f.has('notificationCode')
+              ? 'Enter the code and select Verify email to send invitations.'
+              : 'Verify your email to send invitations. Your guest list will stay here.',
+          );
+          return;
+        }
         setBusy(true);
         try {
           if (!quickSchedule) {
@@ -91,13 +107,7 @@ export function MeetingForm({
             title: f.get('title'),
             lobby: true,
             scheduledAt,
-            ...(scheduledAt && {
-              zone,
-              invites: String(f.get('invites') ?? '')
-                .split(',')
-                .map((v) => v.trim())
-                .filter(Boolean),
-            }),
+            ...(scheduledAt && { zone, invites }),
           });
           if (scheduledAt !== undefined) {
             setScheduled({
@@ -165,7 +175,11 @@ export function MeetingForm({
           <p id="schedule-zone" className="muted">
             Your time zone: {zone}. Guests see the time in their own time zone.
           </p>
-          <MailSettings invite onGuest={quickSchedule ? undefined : onChange} />
+          <MailSettings
+            key={person?.account ? person.id : 'guest'}
+            invite
+            onGuest={quickSchedule ? undefined : onChange}
+          />
           {scheduleError && (
             <p id="schedule-error" className="error-message" role="alert">
               {scheduleError}

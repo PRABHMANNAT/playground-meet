@@ -6,6 +6,7 @@ import { meetingId } from '@/lib/ids';
 import { limit } from '@/lib/rate-limit';
 import { emptyState } from '@/lib/types';
 import { hasMailbox, plan } from '@/lib/calendar/mail/planner';
+import { mode } from '@/lib/calendar/mail/config';
 import { dispatchSoon } from '@/lib/calendar/mail/worker';
 import { invariant } from '@/lib/errors';
 import { attachInvites, checkFree, createRoom, lockHost } from '@/lib/calendar/store';
@@ -29,7 +30,14 @@ export const POST = (req: Request) =>
       return transaction(async (db) => {
         await lockHost(db, p.id);
         await checkFree(db, p.id, { start, minutes: 30 });
-        if (input.invites.length)
+        // Local PGlite can store a guest list without sending mail. Shared databases
+        // and deployed environments still require a verified organizer.
+        const localOnly =
+          process.env.NODE_ENV === 'development' &&
+          !process.env.VERCEL &&
+          !process.env.DATABASE_URL &&
+          mode() !== 'live';
+        if (input.invites.length && !localOnly)
           invariant(
             await hasMailbox(db, p.id),
             403,

@@ -86,6 +86,9 @@ try {
   await a.getByRole('button', { name: 'Close dialog' }).click();
   await launch.getByRole('button', { name: 'Schedule', exact: true }).click();
   await launch.getByLabel('Meeting name').fill('Quick home meeting');
+  const inviteField = launch.getByLabel('Invite by email or @username');
+  const inviteDraft = 'planner@example.test, @guest' + id;
+  await inviteField.fill(inviteDraft);
   await launch.getByRole('button', { name: 'Date', exact: true }).click();
   await a.getByRole('button', { name: 'Tomorrow', exact: true }).click();
   await launch.getByRole('button', { name: 'Time', exact: true }).click();
@@ -93,6 +96,8 @@ try {
   await a.getByRole('listbox', { name: 'Minute' }).getByRole('option', { name: '00' }).click();
   await a.getByRole('listbox', { name: 'Period' }).getByRole('option', { name: 'AM' }).click();
   await a.getByRole('button', { name: 'Use 06:00 AM' }).click();
+  assert.equal(await inviteField.inputValue(), inviteDraft);
+  await inviteField.clear();
   await launch.getByRole('button', { name: 'Schedule meeting', exact: true }).click();
   await launch.getByRole('heading', { name: 'Meeting scheduled' }).waitFor();
   await openMeetingSection('Upcoming');

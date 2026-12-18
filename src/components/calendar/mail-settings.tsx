@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { UsersRound } from 'lucide-react';
 import { request } from '@/lib/client';
 import type { Person } from '@/lib/types';
 
@@ -10,7 +11,7 @@ export function MailSettings({
   onGuest?: (person: Person) => void;
   invite?: boolean;
 }) {
-  const [state, set] = useState<{ available: boolean; verified: boolean }>();
+  const [state, set] = useState<{ available: boolean; verified: boolean } | null>();
   const [email, address] = useState(''),
     [code, enter] = useState(''),
     [sent, sending] = useState(false),
@@ -19,7 +20,7 @@ export function MailSettings({
   useEffect(() => {
     request<{ available: boolean; verified: boolean }>('/api/mail')
       .then(set)
-      .catch(() => set({ available: false, verified: false }));
+      .catch(() => set(null));
   }, []);
   async function verify(form: HTMLFormElement | null) {
     wait(true);
@@ -51,19 +52,22 @@ export function MailSettings({
         <label>
           Invite by email or @username
           <span className="launch-field-control">
+            <UsersRound size={18} aria-hidden="true" />
             <input
               name="invites"
-              disabled={!state?.verified || !state.available}
-              placeholder="Optional, separated by commas"
+              placeholder="Separate with commas"
+              autoCapitalize="none"
+              autoComplete="off"
+              spellCheck={false}
               maxLength={5000}
             />
           </span>
         </label>
       )}
-      {state && !state.available ? (
-        <small>
-          Email delivery is off. The site administrator can enable it. You can still share a link.
-        </small>
+      {state === null ? (
+        <small role="alert">Couldn’t check email delivery. Reload to check again.</small>
+      ) : state && !state.available ? (
+        <small>Email delivery is off. Share the meeting link with your guests directly.</small>
       ) : state?.verified ? (
         <small>
           Email verified. Members without a verified address can enable email in Reminder
@@ -73,11 +77,14 @@ export function MailSettings({
         state && (
           <>
             <small>
-              Verify your notification email to send and receive invitations, or share a link.
+              {invite
+                ? 'Verify your email before sending invitations. Leave guests blank to share a link.'
+                : 'Verify your notification email to send and receive invitations.'}
             </small>
             <label>
               Your notification email
               <input
+                name="notificationEmail"
                 inputMode="email"
                 autoComplete="email"
                 value={email}
@@ -92,6 +99,7 @@ export function MailSettings({
               <label>
                 Six-digit code (valid for 10 minutes)
                 <input
+                  name="notificationCode"
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   maxLength={6}
