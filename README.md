@@ -1,10 +1,12 @@
 # Playground Meet
 
-A browser meeting room for up to 25 people. Start a call with a link, sketch on the same whiteboard, vote on a question, and leave with a downloadable record of what the group agreed. Guests can join with just a display name.
+Host video meetings for up to 25 people in your browser. Start a call now or schedule one with email reminders. Guests can join with a display name, sketch on a shared whiteboard, browse together and download a recap.
 
-[**Open Playground Meet**](https://playground-meet.vercel.app/) · [**Host your first meeting**](#host-your-first-meeting) · [**Run locally**](#run-locally) · [**Deploy**](#deploy-and-verify) · [**Ownership and licensing**](#ownership-and-licensing)
+[**Open meet.tryplayground.net**](https://meet.tryplayground.net) · [**Host your first meeting**](#host-your-first-meeting) · [**Run locally**](#run-locally) · [**Deploy**](#deploy-and-verify) · [**Ownership and licensing**](#ownership-and-licensing)
 
 ![Two participants in the Wayfinding workshop with the meeting tools expanded on the right and the call controls below](docs/assets/guide/gallery.webp)
+
+**What’s new** · [Invitations and link previews](#schedule-a-meeting) · [Email reminders and countdowns](#meeting-reminders) · [Avatars and participant sounds](#check-your-devices-and-avatar) · [Waiting room jazz](#admit-and-manage-people) · [More screenshots](#recent-interface-updates)
 
 ## Find a feature
 
@@ -15,8 +17,6 @@ A browser meeting room for up to 25 people. Start a call with a link, sketch on 
 | [Camera, microphone and avatars](#check-your-devices-and-avatar) | [Chat and files](#send-a-message-file-or-location) · [Notes and bookmarks](#write-notes-and-bookmark-a-moment) · [Polls](#run-a-poll) | [What gets saved](#where-your-meeting-data-goes)    |
 | [Local setup](#run-locally)                                      | [Whiteboard](#draw-and-diagram-together) · [Shared browser](#browse-and-present-together)                                             | [Troubleshooting](#troubleshooting)                 |
 | [Deployment and tests](#deploy-and-verify)                       | [Captions and translation](#read-live-captions) · [Local recording](#record-a-meeting-locally)                                        | [Project guides](#project-guides)                   |
-
-For account access, see [Google sign-in](#google-sign-in). For platform operations, jump to the [administrator workspace](#administrator-workspace), [meeting activity and attendance](#review-attendance-and-end-a-meeting), or [user management](#manage-account-access).
 
 See [Recent interface updates](#recent-interface-updates) for current screenshots of scheduling, sign-in and the administrator workspace.
 
@@ -33,14 +33,32 @@ The meeting screenshots follow a fictional **Wayfinding workshop**. Mira hosts a
 
 ### Schedule a meeting
 
-In the home meeting card, select **Schedule** to open the quick scheduler. Enter the meeting name and pick a future date and time. The form shows the host’s time zone. Guests see the scheduled time in their own time zone. Select **Schedule meeting**, then **Copy invite link** to send it to your guests. They can open the link early to check their devices.
+1. Choose **Schedule** for a 30-minute call. Enter a title and pick a date and time in your time zone. Guests see their local time when they open Meet.
+2. In **Invite by email or @username**, separate guests with commas, for example `alex@example.com, @sam`. If prompted, verify your notification email with the code Meet sends you. You can leave the guest list empty and share the link yourself.
+3. Select **Schedule meeting**, then **Copy invite link**. Guests can open the room early to check their devices.
 
-| Set the date and time                                                                                    | Copy the invitation                                                                                          |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| ![Schedule form with the meeting name, date, time and host’s time zone](docs/assets/guide/schedule.webp) | ![Meeting scheduled confirmation with the start time and Copy invite link](docs/assets/guide/scheduled.webp) |
+<table>
+  <tr>
+    <th>Schedule and invite guests</th>
+    <th>What guests see</th>
+  </tr>
+  <tr>
+    <td valign="top"><img src="docs/assets/guide/schedule.webp" alt="Mira scheduling the workshop for 3:30 PM with an email address and a username" width="296"></td>
+    <td valign="top">
+      <p><strong>Shared link</strong></p>
+      <img src="docs/assets/guide/link-preview.webp" alt="Wayfinding workshop link preview showing Saturday 19 December at 3:30 PM IST, UTC offset and 30-minute duration" width="460">
+      <p><strong>In-app reminder</strong></p>
+      <img src="docs/assets/guide/countdown.webp" alt="Workshop countdown with Mira’s name, Join meeting and Snooze 1 min" width="328">
+    </td>
+  </tr>
+</table>
+
+**Sharing a link.** Paste the meeting URL into WhatsApp, Telegram, Slack, Discord, LinkedIn or another app that supports link previews. A scheduled meeting’s preview includes the title, date, start time, time zone and duration. An instant meeting shows the title and how to join. The guest list, email addresses and private notes stay out of the preview. Each app decides what to display and may cache an older preview.
 
 <details>
-<summary>See the calendar date picker</summary>
+<summary>See the date picker and confirmation in a local example</summary>
+
+<img src="docs/assets/guide/scheduled.webp" alt="Scheduled workshop with Copy invite link and Open meeting actions on localhost" width="340">
 
 ![Date picker with month navigation, calendar days, Today and Tomorrow](docs/assets/guide/schedule-calendar.webp)
 
@@ -69,15 +87,17 @@ After you sign in, select your name in the header to open **Your account**, then
 
 ### Check your devices and avatar
 
-Use the controls beneath **Camera preview** to test the microphone and camera. **Device settings** lets you choose the input when multiple devices are available. Open **Choose an avatar** to browse portrait collections or use your initials. Your portrait appears in camera-off tiles, the People panel and the recap roster.
+Test your microphone and camera beneath **Camera preview**. Open **Avatar** and select the collection name to browse seven collections. Choose a portrait or select your initials to switch back. Your choice appears in camera-off tiles, the People panel and the recap roster.
 
 ![Prejoin screen showing Mira’s camera-off avatar, microphone and camera controls, and Join meeting](docs/assets/guide/preview.webp)
 
-In a call, open **Device settings → Background**. Turn on your camera and choose **Blur** or one of 11 scenes, from **Linen** and **Loft** to **Skyline** and **Alpine**. Check the preview and select **Original** to restore the camera image. Background processing runs on your device and requires WebGL 2 and a compatible browser video pipeline. The same dialog has the **Speaking request chime** switch.
+In a call, open **Device settings → Background**. Turn on your camera and choose **Blur** or one of 11 scenes. Select **Original** to restore the camera image. Background processing runs on your device and requires WebGL 2 and a compatible browser video pipeline.
 
-| Pick a portrait before joining                                                                   | Change devices or the camera background during a call                                                                                 |
-| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| ![3D Studio avatar collection with the selected portrait marked](docs/assets/guide/avatars.webp) | ![Device settings with microphone and camera selectors, five background choices and the chime switch](docs/assets/guide/devices.webp) |
+Turn on **Participant sounds** for distinct cues when someone joins, leaves, steps away or returns. Hosts also hear a chime when a guest asks to join. **Speaking request chime** controls hand raises separately.
+
+| Pick a portrait before joining                                                                                      | Adjust backgrounds and sounds during a call                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <img src="docs/assets/guide/avatars.webp" alt="Alex selecting a portrait in the Sketchbook collection" width="296"> | <img src="docs/assets/guide/devices.webp" alt="Device settings with camera backgrounds and separate switches for participant sounds and speaking requests" width="388"> |
 
 ## Find your way around the room
 
@@ -93,13 +113,15 @@ In a call, open **Device settings → Background**. Turn on your camera and choo
 
 ### Admit and manage people
 
+**Waiting room jazz.** While you wait, click the outer part of the spinning record to pause or play. Click the centre label to cycle through **Blue Hour** (swing), **Rio Drift** (bossa nova) and **Moonlit** (jazz waltz).
+
 **People** separates waiting guests from admitted participants. As host, use the check mark to admit a guest and the cross to decline. For an admitted participant, **Mute** silences their microphone and **Remove** opens a confirmation. A muted participant can turn their microphone on again.
 
 Expand **Host controls** to toggle the waiting room for new requests or **Lock meeting** to stop new people joining. Previously admitted participants can reconnect. A guest awaiting admission can return to preview. After admission, the joining screen connects them to the call.
 
-| Guest waiting for admission                                                                  | Host admitting the guest                                                                                                        |
-| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| ![Guest waiting for the host with Back to preview available](docs/assets/guide/waiting.webp) | ![People panel showing Alex waiting, admit and decline controls, and the waiting room switch](docs/assets/guide/admission.webp) |
+| Guest waiting for admission                                                                                  | Host admitting the guest                                                                        |
+| ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| ![Alex waiting for approval with the vinyl player beside the camera preview](docs/assets/guide/waiting.webp) | ![Mira’s People panel with controls to admit or decline Alex](docs/assets/guide/admission.webp) |
 
 <details>
 <summary>See the admitted roster and the connection screen</summary>
@@ -310,7 +332,7 @@ The overview shows the room’s status, admitted participants, duration, saved m
 | Speech and translations                                 | The speaker’s browser processes their microphone. The room stores finalized English text, names and timestamps. Each viewer’s browser translates for that viewer.              |
 | Recordings                                              | The selected local file or the recorder’s browser holds the video. The server handles the visible recording status.                                                            |
 
-Guest access follows the session cookie. Operators can schedule `npm run db:cleanup` to remove ended meetings older than 30 days. Downloads that people already saved remain on their devices. [Privacy information](https://playground-meet.vercel.app/privacy) · [Security and data handling](docs/SECURITY.md)
+Guest access follows the session cookie. Operators can schedule `npm run db:cleanup` to remove ended meetings older than 30 days. Downloads that people already saved remain on their devices. [Privacy information](https://meet.tryplayground.net/privacy) · [Security and data handling](docs/SECURITY.md)
 
 The service also stores invitation visits, recorded connection intervals and account access changes for administrator reports. Opening an invite and connecting to the call are recorded separately. [Meeting activity and attendance](#review-attendance-and-end-a-meeting)
 
@@ -408,13 +430,30 @@ The home screen opens on **Calendar**. The workspace tabs start with **Meetings*
 
 ![Public booking page with the host’s meeting types, working date and available times](docs/assets/guide/calendar-booking.webp)
 
-**Reminders.** The bell opens your notification history and preferences. Defaults are a silent alert 15 minutes before, a short chime at five minutes, an original ten-second ring at one minute and a final reminder at the start. Choose an alert sound, adjust its volume, set custom offsets or enable Do Not Disturb. Dismiss, snooze or join to silence an incoming alert. Browsers require interaction to unlock audio. Custom sounds need an open, awake browser. Desktop notifications also depend on permission and operating-system settings.
+### Meeting reminders
 
-**Delivery and deployment.** The existing database stores schedule data, hashed guest tokens, per-user reminder jobs and push subscriptions. The application applies its additive schema when the database opens. The browser and push dispatcher claim reminders by account, occurrence and offset. Web Push generates its VAPID identity in the database when first enabled. Back up that database along with the application data. Operators can optionally provide `MEET_PUSH_PUBLIC_KEY`, `MEET_PUSH_PRIVATE_KEY` and `MEET_PUSH_CONTACT` to supply their own identity. Shared invitations use `MEET_PUBLIC_URL` when set and otherwise use the application's base origin. [Deployment settings](docs/VERCEL.md#invitations-and-routes)
+Open the bell in the header and choose **Reminder preferences**. You can use email, browser alerts or both.
 
-**Meeting email.** When the operator enables delivery, verify a notification address under Schedule or the bell’s Reminder preferences. Google accounts can use their verified address. Schedule with an email or @username, or leave the field empty to share the link. Members without a verified address can still use their calendar. Booking requests stay pending until approved. Each reachable recipient gets a private confirmation or invitation, future 60- and 15-minute reminders and a notice when the host connects at or after the scheduled time. Each email reminder has its own switch. Email links let recipients mute one meeting.
+**Email** works even when Meet is closed. Verify your notification address in **Schedule** or under **Email reminders**. Google users can use their verified address. Meet sends each recipient a separate message.
+
+| When                                              | What Meet sends                                                                                                |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| When you schedule a meeting or approve a booking  | A confirmation for the host and invitations for guests with email addresses.                                   |
+| 60 minutes before, then 15 minutes before         | A reminder at each of those times. If you schedule 20 minutes ahead, only the 15-minute reminder is still due. |
+| When the host connects at or after the start time | A notice that the meeting is live. The scheduled time alone doesn’t trigger this message.                      |
+
+Under **Email reminders**, switch each reminder on or off independently. To mute just one meeting, use the link in its email. Changes and cancellations still arrive. **Do Not Disturb** applies to browser alerts and sounds.
+
+**Browser alerts** start with a silent reminder 15 minutes before the meeting, followed by a short chime at five minutes, a ten-second ring at one minute and a final alert at the start. When the [countdown](#schedule-a-meeting) appears, choose **Join meeting** or **Snooze 1 min**, or dismiss the alert. You can change the timing, sound and volume. Keep Meet open and interact with the page once to enable timed sounds. **Enable desktop alerts** requests browser permission for Web Push. Delivery also depends on your device settings.
+
+<details>
+<summary>Configure email and Web Push on your own deployment</summary>
 
 Email defaults to disabled. Use `MEET_MAIL_MODE=mock` locally for outbox tests. The [production setup](docs/VERCEL.md#meeting-email) covers sender verification, secrets, the minute scheduler, webhooks, backfill and shutdown.
+
+The database stores schedule data, hashed guest tokens, per-user reminder jobs and push subscriptions. The application applies its additive schema when the database opens. The browser and push dispatcher claim reminders by account, occurrence and offset. Web Push generates its VAPID identity in the database when first enabled. Back up that database along with the application data. Operators can optionally provide `MEET_PUSH_PUBLIC_KEY`, `MEET_PUSH_PRIVATE_KEY` and `MEET_PUSH_CONTACT` to supply their own identity. Shared invitations use `MEET_PUBLIC_URL` when set and otherwise use the application's base origin. [Deployment settings](docs/VERCEL.md#invitations-and-routes)
+
+</details>
 
 ## Run locally
 
@@ -470,7 +509,7 @@ npx playwright install chromium
 npm run test:calendar:browser
 ```
 
-The health endpoint reports whether calling is configured. The media test verifies that a second participant actually receives audio and video. [Health endpoint](https://playground-meet.vercel.app/api/health) · [Testing guide](docs/TESTING.md)
+The health endpoint reports whether calling is configured. The media test verifies that a second participant actually receives audio and video. [Health endpoint](https://meet.tryplayground.net/api/health) · [Testing guide](docs/TESTING.md)
 
 <details>
 <summary>Meeting records and controls for integrations</summary>
