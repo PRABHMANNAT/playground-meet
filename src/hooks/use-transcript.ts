@@ -76,7 +76,7 @@ export function useTranscript(id: string, track?: MediaStreamTrack, clockOffset 
         language === 'en' && engine === 'vosk'
           ? microphoneTranscriber(onText, setDraft)
           : neuralTranscriber(
-              engine === 'whisper' ? 'small' : language === 'hi' ? 'indic' : 'parakeet',
+              language === 'hi' ? 'indic' : engine === 'whisper' ? 'small' : 'parakeet',
               onText,
               (message) => {
                 setError(message);
@@ -107,7 +107,7 @@ export function useTranscript(id: string, track?: MediaStreamTrack, clockOffset 
     [stop],
   );
   return {
-    engine: language === 'hi' && engine === 'vosk' ? ('parakeet' as const) : engine,
+    engine: language === 'hi' ? ('parakeet' as const) : engine,
     setEngine,
     language,
     setLanguage,

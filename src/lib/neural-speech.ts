@@ -40,10 +40,7 @@ export function neuralTranscriber(
     );
   }
   function recover(message: string) {
-    if (engine === 'indic') {
-      onFallback('loading');
-      runWorker('small');
-    } else if (engine === 'small' && language === 'en') {
+    if (engine === 'small' && language === 'en') {
       onFallback('loading');
       runWorker('parakeet');
     } else if (engine === 'parakeet') {
@@ -72,6 +69,11 @@ export function neuralTranscriber(
       return;
     }
     queue.push({ samples, started, durationMs });
+    // Switch once if real-time speech outruns Whisper. Keep even the in-flight audio.
+    if (engine === 'small' && workerReady && queue.length >= 3) {
+      recover('Recognition is falling behind.');
+      return;
+    }
     next();
   });
   function runWorker(mode: Engine) {
@@ -149,7 +151,7 @@ export function neuralTranscriber(
     const ready = new Promise<void>((resolve) => {
       settleLoad = resolve;
     });
-    runWorker(preferred);
+    runWorker(language === 'hi' ? 'indic' : preferred);
     await ready;
   }
   async function finish(cancel: boolean) {

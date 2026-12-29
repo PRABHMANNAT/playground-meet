@@ -117,7 +117,11 @@ export function TranscriptPanel({
       <details className="transcript-settings">
         <summary>
           Caption settings
-          <span>{recognitionModes.find((m) => m.id === speech.engine)?.name}</span>
+          <span>
+            {speech.language === 'hi'
+              ? 'IndicConformer'
+              : recognitionModes.find((m) => m.id === speech.engine)?.name}
+          </span>
           <ChevronDown size={15} aria-hidden="true" />
         </summary>
         <div>
@@ -126,11 +130,11 @@ export function TranscriptPanel({
             icon={AudioLines}
             options={
               speech.language === 'hi'
-                ? recognitionModes.filter((m) => m.id !== 'vosk')
+                ? [{ id: 'parakeet', name: 'IndicConformer' }]
                 : recognitionModes
             }
             value={speech.engine}
-            disabled={active}
+            disabled={active || speech.language === 'hi'}
             onChange={speech.setEngine}
           />
           <MeetingOptionPicker
@@ -146,9 +150,9 @@ export function TranscriptPanel({
                 {
                   parakeet:
                     speech.language === 'hi'
-                      ? 'IndicConformer · about 150 MiB with Whisper fallback.'
+                      ? 'IndicConformer · about 150 MiB on first use.'
                       : 'Parakeet · 142 MiB with Whisper fallback.',
-                  whisper: 'About 260 MiB. May fall behind live speech on slower devices.',
+                  whisper: 'About 260 MiB. Switches to fast recognition if captions fall behind.',
                   vosk: 'Smaller model with live word previews.',
                 }[speech.engine]}
               {!active && language === 'en' && ' '}
