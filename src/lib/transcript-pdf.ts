@@ -30,6 +30,7 @@ export async function transcriptPdf(transcript: MeetingTranscript) {
   }
   let page = addPage(),
     y = height - margin;
+  const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
   async function paragraph(text: string, size: number, strong = false) {
     const font = strong ? bold : regular,
       family = (strong ? 'bold ' : '') + size + 'px sans-serif';
@@ -50,7 +51,8 @@ export async function transcriptPdf(transcript: MeetingTranscript) {
         font.encodeText(line);
         page.drawText(line, { x: margin, y, size, font, color: ink });
       } catch {
-        canvas.width = Math.ceil(available * 3);
+        // Trim blank pixels on short lines to bound memory on long Hindi transcripts.
+        canvas.width = Math.ceil(Math.min(available, measure(line) + 4) * 3);
         canvas.height = Math.ceil(size * 1.8 * 3);
         ctx.scale(3, 3);
         ctx.font = family;
@@ -75,7 +77,7 @@ export async function transcriptPdf(transcript: MeetingTranscript) {
       }
       if (line) await draw(line);
       line = '';
-      for (const char of word) {
+      for (const { segment: char } of graphemes.segment(word)) {
         if (line && measure(line + char) > available) {
           await draw(line);
           line = '';
