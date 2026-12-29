@@ -1,12 +1,14 @@
 import { speechPhrases } from './speech-phrases';
 
-type Engine = 'parakeet' | 'whisper';
+type Engine = 'parakeet' | 'whisper' | 'small';
+export type SpokenLanguage = 'en' | 'hi';
 
 export function neuralTranscriber(
   preferred: Engine,
-  onText: (text: string, started: number) => void,
+  onText: (text: string, started: number, durationMs: number) => void,
   onError: (message: string) => void,
   onFallback: (status: 'loading' | 'ready') => void,
+  language: SpokenLanguage = 'en',
 ) {
   const audio = new AudioContext({ sampleRate: 16000 });
   const resumed = audio.resume();
@@ -23,7 +25,7 @@ export function neuralTranscriber(
     settleFlush: (() => void) | undefined,
     settleDrain: (() => void) | undefined;
   let watchdog: ReturnType<typeof setTimeout> | undefined;
-  const queue: { samples: Float32Array; started: number }[] = [];
+  const queue: { samples: Float32Array; started: number; durationMs: number }[] = [];
   let engine = preferred;
   function fail(message: string) {
     if (failed) return;
@@ -31,10 +33,18 @@ export function neuralTranscriber(
     clearTimeout(watchdog);
     settleLoad?.();
     settleDrain?.();
-    onError(message + ' Try Lite captions on this device.');
+    onError(
+      message +
+        (language === 'hi'
+          ? ' Retry Hindi on a device with more available memory.'
+          : ' Try Lite captions on this device.'),
+    );
   }
   function recover(message: string) {
-    if (engine === 'parakeet') {
+    if (engine === 'small' && language === 'en') {
+      onFallback('loading');
+      runWorker('parakeet');
+    } else if (engine === 'parakeet') {
       onFallback('loading');
       runWorker('whisper');
     } else {
@@ -53,13 +63,13 @@ export function neuralTranscriber(
     // Keep the in-flight phrase so a replacement worker can retry it.
     worker!.postMessage({ type: 'recognize', audio: item.samples });
   }
-  const phrases = speechPhrases((samples, started) => {
+  const phrases = speechPhrases((samples, started, durationMs) => {
     if (failed) return;
     if (queue.length >= 24) {
       fail('This device could not keep up with live speech.');
       return;
     }
-    queue.push({ samples, started });
+    queue.push({ samples, started, durationMs });
     next();
   });
   function runWorker(mode: Engine) {
@@ -94,13 +104,13 @@ export function neuralTranscriber(
         return;
       } else if (data.type === 'text') {
         const item = queue.shift();
-        if (item && data.text) onText(data.text, item.started);
+        if (item && data.text) onText(data.text, item.started, item.durationMs);
         active = false;
       }
       next();
     };
     watchdog = setTimeout(() => recover('The speech model took too long to load.'), 120000);
-    current.postMessage({ type: 'load' });
+    current.postMessage({ type: 'load', language: mode === 'small' ? language : undefined });
   }
   function attach(nextTrack?: MediaStreamTrack) {
     if (track !== nextTrack) {
@@ -134,7 +144,7 @@ export function neuralTranscriber(
     const ready = new Promise<void>((resolve) => {
       settleLoad = resolve;
     });
-    runWorker(preferred);
+    runWorker(language === 'hi' ? 'small' : preferred);
     await ready;
   }
   async function finish() {
