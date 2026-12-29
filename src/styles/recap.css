@@ -718,6 +718,27 @@
 .recap-transcript[open] summary svg {
   transform: rotate(180deg);
 }
+.transcript-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.transcript-search input {
+  min-width: 0;
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+}
+.transcript-search span {
+  font-variant-numeric: tabular-nums;
+}
 .recap-transcript-lines {
   display: grid;
   gap: 16px;

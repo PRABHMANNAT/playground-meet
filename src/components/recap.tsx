@@ -15,7 +15,6 @@ import {
   Bookmark,
   MessageSquare,
   CheckCheck,
-  ChevronDown,
   LoaderCircle,
 } from 'lucide-react';
 import { request, downloadSummary } from '@/lib/client';
@@ -24,6 +23,7 @@ import { LocalRecordingList } from './local-recording-list';
 import { BookmarkList } from './panels/bookmarks';
 import { PreparingRecap } from './meeting-transition';
 import { RecapHeader, RecapTopbar } from './recap-frame';
+import { TranscriptReader } from './transcript-reader';
 import { Avatar } from './avatar';
 import { useToast } from './providers';
 import type { Snapshot } from '@/lib/types';
@@ -265,26 +265,7 @@ export function Recap({ id }: { id: string }) {
                       </p>
                     )}
 
-                    {!!transcript.length && (
-                      <details className="recap-transcript">
-                        <summary>
-                          Read saved transcript <ChevronDown size={16} aria-hidden="true" />
-                        </summary>
-                        <ol className="recap-transcript-lines">
-                          {transcript.map((event) => (
-                            <li key={event.id}>
-                              <div>
-                                <strong>{event.name}</strong>
-                                <time>
-                                  {duration((event.created - data.meeting.created) / 1000)}
-                                </time>
-                              </div>
-                              <p>{String(event.payload.text)}</p>
-                            </li>
-                          ))}
-                        </ol>
-                      </details>
-                    )}
+                    {!!transcript.length && <TranscriptReader id={id} finalizing={finalizing} />}
                   </div>
                 </section>
               </div>
