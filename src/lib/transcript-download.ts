@@ -4,7 +4,14 @@ import { duration } from './format';
 export type MeetingTranscript = {
   title: string;
   started: number;
-  lines: { at: number; speaker: string; text: string }[];
+  lines: {
+    id: number;
+    at: number;
+    speaker: string;
+    text: string;
+    language: 'en' | 'hi';
+    durationMs?: number;
+  }[];
 };
 export function speakerLine(at: number, started: number, speaker: string) {
   return '[' + duration((at - started) / 1000) + '] ' + speaker;
