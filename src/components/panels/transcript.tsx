@@ -78,7 +78,9 @@ export function TranscriptPanel({
         <button
           className="button primary"
           disabled={speech.status === 'saving'}
-          onClick={active ? speech.stop : speech.start}
+          onClick={
+            speech.status === 'loading' ? speech.cancel : active ? speech.stop : speech.start
+          }
         >
           {speech.status === 'loading' || speech.status === 'saving' ? (
             <LoaderCircle className="spin" size={15} />
@@ -120,7 +122,7 @@ export function TranscriptPanel({
             onChange={speech.setEngine}
           />
           <MeetingOptionPicker
-            label="Caption language"
+            label="Translate English to"
             icon={Languages}
             options={languages}
             value={language}
@@ -173,7 +175,7 @@ export function TranscriptPanel({
               <strong>{e.name}</strong>
               <time>{duration((e.created - data.meeting.created) / 1000)}</time>
             </header>
-            <p>{String(e.payload.text)}</p>
+            <p lang={e.payload.language === 'hi' ? 'hi' : 'en'}>{String(e.payload.text)}</p>
             {language !== 'en' && lines[e.id] && (
               <p className="translated-line" lang={language}>
                 {lines[e.id]}

@@ -18,7 +18,6 @@ export function neuralTranscriber(
   let stopped = false,
     failed = false,
     workerReady = false,
-    hasLoaded = false,
     active = false;
   let finishPromise: Promise<void> | undefined;
   let settleLoad: (() => void) | undefined,
@@ -96,7 +95,7 @@ export function neuralTranscriber(
       if (worker !== current || failed) return;
       clearTimeout(watchdog);
       if (data.type === 'ready') {
-        workerReady = hasLoaded = true;
+        workerReady = true;
         if (mode !== preferred) onFallback('ready');
         settleLoad?.();
       } else if (data.type === 'error') {
@@ -147,12 +146,12 @@ export function neuralTranscriber(
     runWorker(language === 'hi' ? 'small' : preferred);
     await ready;
   }
-  async function finish() {
+  async function finish(cancel: boolean) {
     stopped = true;
     source?.disconnect();
     settleLoad?.();
     try {
-      if (worklet && hasLoaded && !failed) {
+      if (worklet && !cancel && !failed) {
         await new Promise<void>((resolve) => {
           const timer = setTimeout(resolve, 300);
           settleFlush = () => {
@@ -183,5 +182,5 @@ export function neuralTranscriber(
       await audio.close();
     }
   }
-  return { attach, start, stop: () => (finishPromise ??= finish()) };
+  return { attach, start, stop: (cancel = false) => (finishPromise ??= finish(cancel)) };
 }

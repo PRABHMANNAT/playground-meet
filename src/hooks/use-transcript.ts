@@ -18,7 +18,7 @@ export function useTranscript(id: string, track?: MediaStreamTrack, clockOffset 
   const [status, setStatus] = useState<'off' | 'loading' | 'on' | 'saving'>('off');
   const [draft, setDraft] = useState(''),
     [error, setError] = useState('');
-  const session = useRef<ReturnType<typeof microphoneTranscriber> | null>(null);
+  const session = useRef<ReturnType<typeof neuralTranscriber> | null>(null);
   const pending = useRef(Promise.resolve());
   const failed = useRef<Caption[]>([]);
   const save = useCallback(
@@ -41,19 +41,22 @@ export function useTranscript(id: string, track?: MediaStreamTrack, clockOffset 
       failed.current.length ? 'Some captions could not be saved. Retry before leaving.' : '',
     );
   }, [save]);
-  const stop = useCallback(async () => {
-    const active = session.current;
-    if (active) {
-      setStatus('saving');
-      await active.stop();
-      if (session.current === active) session.current = null;
-      await pending.current;
-      if (failed.current.length) await retry();
-      setStatus('off');
-      setDraft('');
-      setFallback(undefined);
-    }
-  }, [retry]);
+  const stop = useCallback(
+    async (cancel = false) => {
+      const active = session.current;
+      if (active) {
+        setStatus('saving');
+        await active.stop(cancel);
+        if (session.current === active) session.current = null;
+        await pending.current;
+        if (failed.current.length) await retry();
+        setStatus('off');
+        setDraft('');
+        setFallback(undefined);
+      }
+    },
+    [retry],
+  );
   async function start() {
     if (session.current) return;
     setStatus('loading');
@@ -119,7 +122,8 @@ export function useTranscript(id: string, track?: MediaStreamTrack, clockOffset 
     error,
     muted: !track,
     start,
-    stop,
+    stop: () => stop(),
+    cancel: () => stop(true),
     retry,
     hasUnsaved: failed.current.length > 0,
   };
