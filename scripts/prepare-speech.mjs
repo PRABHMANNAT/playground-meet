@@ -67,6 +67,24 @@ await Promise.all([
   prepare(modelSource, model, modelFiles),
 ]);
 
+// Share the Transformers.js runtime with the English fallback.
+const small = new URL('whisper-small-v1/onnx/', folder);
+await mkdir(small, { recursive: true });
+await prepare(
+  'https://huggingface.co/Xenova/whisper-small/resolve/2d67713f236afa48a18992566e7647f6ca848e13/',
+  new URL('../', small),
+  {
+    'config.json': '5a6429d21d7a3379dd0861b74510f9f7076f32b563bffc9fcb072482d55ab3be',
+    'generation_config.json': '0b7407a4e53a677f826e03c75d409e6f830663932bf43dda3b08c5efa2223279',
+    'preprocessor_config.json': modelFiles['preprocessor_config.json'],
+    'tokenizer.json': '27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566',
+    'tokenizer_config.json': '2a4c4281cf9f51ac6ccc406fdc711a087afe6530f671fa7b80953edc498275ce',
+    'onnx/encoder_model_quantized.onnx':
+      '969f5ac12974340386bf7a02ea6626003e5e2dee396ffc6ab0eec282bf55ba06',
+    'onnx/decoder_model_merged_quantized.onnx':
+      'fcfc6100dc7339e7507e10f8b274350be7c4f8d8b575f0293f94cc0e156d6d24',
+  },
+);
 const parakeet = new URL('parakeet-en-v1/', folder);
 await mkdir(parakeet, { recursive: true });
 const sherpaSource =
