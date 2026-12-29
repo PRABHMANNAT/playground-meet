@@ -1,3 +1,4 @@
+import { levelSpeech } from './speech-level';
 // Keep a little leading audio so quiet consonants survive the start of a phrase.
 const sampleRate = 16000;
 export function speechPhrases(onPhrase: (samples: Float32Array, started: number) => void) {
@@ -19,7 +20,7 @@ export function speechPhrases(onPhrase: (samples: Float32Array, started: number)
         samples.set(frame, offset);
         offset += frame.length;
       }
-      onPhrase(samples, started);
+      onPhrase(levelSpeech(samples), started);
     }
     reset();
   }
