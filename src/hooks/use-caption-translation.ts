@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Event } from '@/lib/types';
 
 export const captionLanguages = {
-  en: 'English (original)',
+  en: 'Original speech',
   es: 'Spanish',
   fr: 'French',
   de: 'German',
@@ -76,7 +76,8 @@ export function useCaptionTranslation(events: Event[] | undefined) {
     }
     function next() {
       if (!ready || busy || closed) return;
-      const current = latest.current;
+      // The bundled translation pairs all have English as their source.
+      const current = latest.current.filter((e) => e.payload.language !== 'hi');
       // Recent speech has priority when opening the panel mid-meeting.
       const entry =
         current.find((e) => !existing.has(e.id) && !finished.has(e.id)) ??
