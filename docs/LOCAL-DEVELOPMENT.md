@@ -24,6 +24,25 @@ Create a **Web application** OAuth client in Google Cloud and register the exact
 
 Open `/api/auth/google` on the running app to check whether both settings are loaded. It returns `{"available":true}` once they are. If Google shows `redirect_uri_mismatch`, check that the registered callback matches the hostname, port, and path you used to open Meet.
 
+## Verify captions
+
+Use a separate local test server and an empty `DATABASE_PATH` directory. Set `TEST_BASE_URL` to the same origin as `APP_URL`. The browser checks use Playwright Chromium.
+
+- Run `node tests/browser/transcript.mjs` to create a disposable meeting with 106 captions. It checks mobile layout, search, unauthorized access, duplicate retries, a late Hindi caption and all four downloads.
+- Run `node tests/browser/speech.mjs .local/clips.json` to measure word error rate and decoding time for the speech workers. Supply a JSON array of objects such as `{"file":"clip.wav","language":"hi","text":"कल मिलेंगे।"}`. Paths are relative to the manifest. Use short mono clips with language `en` or `hi`. An optional final argument selects `parakeet`, `base`, `small` or `indic`. The script logs decoded speech, so use non-sensitive test recordings.
+- For microphone checks, opt in with two browsers, one for each language. Speak a quiet reply, switch microphones, mute and resume, and end during the last sentence. Confirm that each speaker appears once per phrase and that the first and last lines survive export.
+
+### Reference run
+
+A local Chromium run used the first ten clips lasting 3–10 seconds from each of two public dataset shards. The English clips contain one reader. The script compares whole clips with normalized reference words, preserving Devanagari vowel marks. These checks exclude microphone processing, call noise, endpoint detection and network delay.
+
+| Source | Fast model | Whisper Small |
+| --- | --- | --- |
+| [Australian English, train shard 00000](https://huggingface.co/datasets/ablmontazer/australian-english-speech/tree/09832a4995f2c4e42fb3302009fefa3754428289/data) | Parakeet, 12 edits / 172 words | 10 / 172 |
+| [Google FLEURS, Hindi test](https://huggingface.co/datasets/google/fleurs/tree/70bb2e84b976b7e960aa89f1c648e09c59f894dd/parquet-data/hi_in) | IndicConformer, 16 edits / 178 words | 107 / 178 |
+
+Whisper Small ran slower than playback on the test machine. Keep the fast models as defaults and repeat the benchmark with representative meeting audio before drawing conclusions about a particular accent or device.
+
 ## Common issues
 
 - **503 calling not configured:** check all LIVEKIT_* settings and restart Next.js.
