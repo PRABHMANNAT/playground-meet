@@ -41,7 +41,8 @@ export function microphoneTranscriber(
   function attach(next?: MediaStreamTrack) {
     source?.disconnect();
     source = undefined;
-    if (track && !next && !stopped) recognizer?.retrieveFinalResult();
+    // Flush audio buffered in the worklet before asking Vosk to finish this track.
+    if (track && track !== next && !stopped) worklet?.port.postMessage('flush');
     track = next;
     if (worklet && next && !stopped) {
       source = audio.createMediaStreamSource(new MediaStream([next]));
@@ -95,8 +96,10 @@ export function microphoneTranscriber(
       channelCountMode: 'explicit',
     });
     worklet.port.onmessage = ({ data }) => {
-      if (data === 'flushed') flushed?.();
-      else recognizer?.acceptWaveformFloat(data, audio.sampleRate);
+      if (data === 'flushed') {
+        if (stopped) flushed?.();
+        else recognizer?.retrieveFinalResult();
+      } else recognizer?.acceptWaveformFloat(data, audio.sampleRate);
     };
     // The processor writes silence to its output, so the local microphone never feeds back.
     worklet.connect(audio.destination);
