@@ -247,22 +247,26 @@ For an ad-blocking presentation window on Windows, run `npm run setup:helium` on
 
 ## Read live captions
 
-Open **Transcript → Include my microphone** to share captions from your microphone. Each speaker opts in separately. Muting pauses that speaker’s capture. Finalized English captions appear with the speaker’s name and a timestamp. **Following live** scrolls to the latest phrase. **Stop my transcript** finishes your contribution.
+Open **Transcript**, select your **Spoken language**, then choose **Include my microphone**. Each speaker opts in separately, so an English speaker and a Hindi speaker can share one transcript. Muting pauses capture. **Stop my transcript** finishes the current phrase. Stop before changing languages.
 
-Under **Caption settings**, choose a recognition mode before starting. **Automatic** uses NVIDIA Parakeet with speech detection and falls back to Whisper if needed. **Whisper** is a compatibility option. **Lite** uses a smaller Vosk model and shows word previews. Speech recognition runs on the speaker’s device.
+- **English** includes Australian English. **Fast · Automatic** uses Parakeet. For difficult accents, try **Whisper Small** under **Caption settings**. If it falls behind, Meet switches to the faster English model. **Lite** offers live word previews with Vosk.
+- **Hindi · हिन्दी** uses IndicConformer and saves the original Hindi text. Choose the main language you are speaking. Switching languages mid-sentence can reduce accuracy.
+- **Show captions over the call** keeps captions visible when you close the panel. **Translate English to** adds a personal translation for English speech. Choose **Original speech** to turn translation off. Translations stay on your device.
 
-**Caption language** sets your personal translation. Choose Spanish, French, German, Hindi, Portuguese or Simplified Chinese. The panel pairs each translation with the original English. Close the panel to see new translated captions over the call. Select **English (original)** to turn translation off. Transcript downloads preserve the original English.
+Under **Meeting recap → Meeting transcript**, search the full saved transcript by speaker or word. Download **TXT** or **PDF** for reading and **SRT** or **VTT** for subtitles. Downloads contain all saved originals even when search is active. Timing starts at the beginning of the call. A recording started later may need a subtitle offset.
+
+If a save fails, use **Retry save** or **Download unsaved captions** before leaving. Speech before opt-in, muted audio, and audio from other people who haven’t opted in won’t appear. Keep the tab open while the final words are saved.
 
 | Speaker-by-speaker transcript                                                                                                               | Viewer’s language menu                                                                                                |
 | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| ![Live transcript with the opt-in microphone button and timestamped English captions from Mira and Alex](docs/assets/guide/transcript.webp) | ![Caption language menu with original English and six translation languages](docs/assets/guide/caption-settings.webp) |
+| ![Live transcript with the opt-in microphone button and timestamped English captions from Mira and Alex](docs/assets/guide/transcript.webp) | ![Translation menu with original speech and six target languages](docs/assets/guide/caption-settings.webp) |
 
 <details>
 <summary>Model downloads and recognition benchmark</summary>
 
-The first dev start or build prepares the model assets. Each browser downloads the models it uses. Parakeet is about 142 MiB, Whisper about 96 MiB, and a first translation needs a language pack of about 107–114 MiB plus the shared runtime. Allow the first download to finish. Recognition and translation require no paid inference service.
+The first dev start or build prepares the model assets. Each browser downloads the models it uses. Parakeet is about 142 MiB, Hindi about 150 MiB, Whisper Small about 260 MiB, the English Whisper fallback about 96 MiB, and a first translation needs a language pack of about 107–114 MiB plus the shared runtime. Allow the first download to finish. Recognition and translation require no paid inference service.
 
-In a Chromium test using one clean English clip from each of 40 speakers, Parakeet with Silero speech detection produced 23 word edits across 829 words (2.77% word error rate). Whisper Base English measured 3.98% with the same phrase splitter. These figures describe clean read speech. Noise and overlapping voices can change meeting accuracy. [LibriSpeech validation clips](https://huggingface.co/datasets/openslr/librispeech_asr/tree/71cacbfb7e2354c4226d01e70d77d5fca3d04ba1/clean/validation)
+See the [recognition benchmarks and test procedure](docs/LOCAL-DEVELOPMENT.md#verify-captions) for Australian English and Hindi. Noise, overlapping voices, names and device speed can affect results.
 
 </details>
 
@@ -303,7 +307,7 @@ The overview shows the room’s status, admitted participants, duration, saved m
 | Recap section                           | What you can take away                                                                                                                                                                                                                                                                      |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Shared notes and bookmarks**          | Read the note left shared at the end and find labeled meeting timestamps. Both are included in the Markdown summary.                                                                                                                                                                        |
-| **Meeting transcript**                  | Expand **Read saved transcript**, or download the full speaker transcript as TXT or PDF. After a group meeting, export can briefly wait for the participants’ final phrases. The Markdown summary also includes spoken highlights and the timestamped transcript.                           |
+| **Meeting transcript**                  | Expand **Read saved transcript**, or download the full speaker transcript as TXT, PDF, SRT or VTT. After a group meeting, export can briefly wait for the participants’ final phrases. The Markdown summary also includes spoken highlights and the timestamped transcript.                           |
 | **Participants and feedback**           | See who was admitted, choose a rating from one to five stars and optionally add written feedback. Select **Share feedback** to submit it.                                                                                                                                                   |
 | **Outcomes from saved meeting records** | When present, action items show owners, due dates and completion status. The decision log keeps reasons and authors. Feedback markers preserve timestamped bugs, ideas and moments. The Markdown export also includes saved poll totals, product review briefs and ratings where available. |
 | **Local recordings**                    | The recorder can recover or remove a browser copy on the device used to record. Other participants receive their own recap.                                                                                                                                                                 |
@@ -329,7 +333,7 @@ The overview shows the room’s status, admitted participants, duration, saved m
 | Private note and sticker pins                           | A private note belongs to the current meeting tab. Quick-reaction pins are saved in the browser.                                                                               |
 | Chat and attachments                                    | The meeting database stores messages and files. Room chat is visible to admitted participants. Direct threads and their attachments are restricted to the two people involved. |
 | Whiteboard, shared notes, polls, bookmarks and feedback | The meeting service saves shared room state. Admitted participants can access the recap and applicable exports.                                                                |
-| Speech and translations                                 | The speaker’s browser processes their microphone. The room stores finalized English text, names and timestamps. Each viewer’s browser translates for that viewer.              |
+| Speech and translations                                 | The speaker’s browser processes their microphone. The room stores finalized original text, language, names and timing. The viewer’s browser translates English captions.              |
 | Recordings                                              | The selected local file or the recorder’s browser holds the video. The server handles the visible recording status.                                                            |
 
 Guest access follows the session cookie. Operators can schedule `npm run db:cleanup` to remove ended meetings older than 30 days. Downloads that people already saved remain on their devices. [Privacy information](https://meet.tryplayground.net/privacy) · [Security and data handling](docs/SECURITY.md)
