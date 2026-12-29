@@ -12,10 +12,14 @@ import type { Snapshot } from '@/lib/types';
 import { MeetingOptionPicker, type MeetingOption } from '../meeting-option-picker';
 
 const recognitionModes: MeetingOption<TranscriptControls['engine']>[] = [
-  { id: 'parakeet', name: 'Automatic' },
-  { id: 'whisper', name: 'Whisper' },
+  { id: 'parakeet', name: 'Parakeet · Fast' },
+  { id: 'whisper', name: 'Whisper Small' },
   { id: 'vosk', name: 'Lite' },
 ];
+const spokenLanguages = [
+  { id: 'en', name: 'English', detail: 'Includes Australian English' },
+  { id: 'hi', name: 'Hindi · हिन्दी', detail: 'Transcribe in Devanagari' },
+] as const;
 const languages = Object.entries(captionLanguages).map(([code, name]) => ({
   id: code as CaptionLanguage,
   name,
@@ -40,23 +44,35 @@ export function TranscriptPanel({
   const active = speech.status !== 'off';
   const status = {
     off: 'Microphone excluded',
-    loading: speech.fallback ? 'Loading Whisper fallback…' : 'Loading English speech model…',
+    loading: speech.fallback
+      ? 'Loading backup recognizer…'
+      : speech.language === 'hi'
+        ? 'Loading Hindi speech model…'
+        : 'Loading English speech model…',
     saving: 'Saving final words…',
     on: speech.muted ? 'Paused · microphone muted' : 'Listening to your microphone',
   }[speech.status];
   return (
     <div className="transcript-panel">
       <section className="transcript-controls">
-        <div className="transcript-status">
+        <div className="transcript-status" role="status">
           <AudioLines size={18} />
           <strong>{status}</strong>
         </div>
-        <p>Include your microphone to share captions with everyone.</p>
+        <MeetingOptionPicker
+          label="Spoken language"
+          icon={Languages}
+          options={spokenLanguages}
+          value={speech.language}
+          disabled={active}
+          onChange={speech.setLanguage}
+        />
+        <p>Each speaker opts in separately. Your captions are shared and saved in the recap.</p>
         {speech.fallback && speech.status === 'on' && (
           <p role="status">
             {speech.fallback === 'loading'
-              ? 'Loading Whisper fallback…'
-              : 'Using Whisper as a fallback.'}
+              ? 'Loading backup recognizer…'
+              : 'Using a backup English recognizer.'}
           </p>
         )}
         <button
@@ -91,7 +107,7 @@ export function TranscriptPanel({
       <details className="transcript-settings">
         <summary>
           Caption settings
-          <span>{captionLanguages[language]}</span>
+          <span>{recognitionModes.find((m) => m.id === speech.engine)?.name}</span>
           <ChevronDown size={15} aria-hidden="true" />
         </summary>
         <div>
@@ -100,7 +116,7 @@ export function TranscriptPanel({
             icon={AudioLines}
             options={recognitionModes}
             value={speech.engine}
-            disabled={active}
+            disabled={active || speech.language === 'hi'}
             onChange={speech.setEngine}
           />
           <MeetingOptionPicker
@@ -115,7 +131,7 @@ export function TranscriptPanel({
               {!active &&
                 {
                   parakeet: '142 MiB for speech with Whisper fallback.',
-                  whisper: '96 MiB for speech. Captions appear after a pause.',
+                  whisper: 'About 260 MiB on first use. Captions appear after a pause.',
                   vosk: 'Smaller model with live word previews.',
                 }[speech.engine]}
               {!active && language === 'en' && ' '}
