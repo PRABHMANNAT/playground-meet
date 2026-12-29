@@ -29,7 +29,11 @@ import { useToast } from './providers';
 import type { Snapshot } from '@/lib/types';
 import { finalCaptionWindow, transcriptHighlights } from '@/lib/transcript';
 import { duration } from '@/lib/format';
-import { downloadTranscript } from '@/lib/transcript-download';
+import {
+  downloadTranscript,
+  transcriptFormats,
+  type TranscriptFormat,
+} from '@/lib/transcript-download';
 import { feedbackCharacterLimit } from '@/lib/rating-feedback';
 export function Recap({ id }: { id: string }) {
   const [data, setData] = useState<Snapshot | null>(null),
@@ -41,7 +45,7 @@ export function Recap({ id }: { id: string }) {
     [saving, setSaving] = useState(false);
   const toast = useToast();
   const [downloadStatus, setDownloadStatus] = useState('');
-  const [exporting, setExporting] = useState<'txt' | 'pdf' | null>(null);
+  const [exporting, setExporting] = useState<TranscriptFormat | null>(null);
   const [finalizing, setFinalizing] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [today, setToday] = useState(() => Date.now());
@@ -231,7 +235,7 @@ export function Recap({ id }: { id: string }) {
                     )}
                     {transcript.length > 0 || finalizing ? (
                       <div className="transcript-downloads">
-                        {(['txt', 'pdf'] as const).map((format) => (
+                        {transcriptFormats.map((format) => (
                           <button
                             key={format}
                             className="button secondary"
