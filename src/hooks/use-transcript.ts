@@ -2,15 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { microphoneTranscriber } from '@/lib/local-speech';
 import { neuralTranscriber, type SpokenLanguage } from '@/lib/neural-speech';
-import { request } from '@/lib/client';
-
-type Caption = {
-  segment: string;
-  text: string;
-  spokenAt?: number;
-  language: SpokenLanguage;
-  durationMs?: number;
-};
+import { saveCaption, type Caption } from '@/lib/caption-save';
 export function useTranscript(id: string, track?: MediaStreamTrack, clockOffset = 0) {
   const [engine, setEngine] = useState<'parakeet' | 'whisper' | 'vosk'>('parakeet');
   const [language, setLanguage] = useState<SpokenLanguage>('en');
@@ -21,12 +13,7 @@ export function useTranscript(id: string, track?: MediaStreamTrack, clockOffset 
   const session = useRef<ReturnType<typeof neuralTranscriber> | null>(null);
   const pending = useRef(Promise.resolve());
   const failed = useRef<Caption[]>([]);
-  const save = useCallback(
-    async (line: Caption) => {
-      await request(`/api/meetings/${id}/actions`, { type: 'transcript', ...line });
-    },
-    [id],
-  );
+  const save = useCallback((line: Caption) => saveCaption(id, line), [id]);
   const retry = useCallback(async () => {
     await pending.current;
     for (const line of [...failed.current]) {
@@ -57,8 +44,16 @@ export function useTranscript(id: string, track?: MediaStreamTrack, clockOffset 
     },
     [retry],
   );
+  useEffect(() => {
+    const resume = () => {
+      if (failed.current.length) void retry();
+    };
+    window.addEventListener('online', resume);
+    return () => window.removeEventListener('online', resume);
+  }, [retry]);
   async function start() {
     if (session.current) return;
+    if (failed.current.length) void retry();
     setStatus('loading');
     setError('');
     try {
