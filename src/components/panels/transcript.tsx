@@ -12,7 +12,7 @@ import type { Snapshot } from '@/lib/types';
 import { MeetingOptionPicker, type MeetingOption } from '../meeting-option-picker';
 
 const recognitionModes: MeetingOption<TranscriptControls['engine']>[] = [
-  { id: 'parakeet', name: 'Parakeet · Fast' },
+  { id: 'parakeet', name: 'Fast · Automatic' },
   { id: 'whisper', name: 'Whisper Small' },
   { id: 'vosk', name: 'Lite' },
 ];
@@ -72,7 +72,7 @@ export function TranscriptPanel({
           <p role="status">
             {speech.fallback === 'loading'
               ? 'Loading backup recognizer…'
-              : 'Using a backup English recognizer.'}
+              : 'Using a backup recognizer.'}
           </p>
         )}
         <button
@@ -116,9 +116,13 @@ export function TranscriptPanel({
           <MeetingOptionPicker
             label="Recognition mode"
             icon={AudioLines}
-            options={recognitionModes}
+            options={
+              speech.language === 'hi'
+                ? recognitionModes.filter((m) => m.id !== 'vosk')
+                : recognitionModes
+            }
             value={speech.engine}
-            disabled={active || speech.language === 'hi'}
+            disabled={active}
             onChange={speech.setEngine}
           />
           <MeetingOptionPicker
@@ -132,8 +136,11 @@ export function TranscriptPanel({
             <small className="caption-downloads">
               {!active &&
                 {
-                  parakeet: '142 MiB for speech with Whisper fallback.',
-                  whisper: 'About 260 MiB on first use. Captions appear after a pause.',
+                  parakeet:
+                    speech.language === 'hi'
+                      ? 'IndicConformer · about 150 MiB with Whisper fallback.'
+                      : 'Parakeet · 142 MiB with Whisper fallback.',
+                  whisper: 'About 260 MiB. May fall behind live speech on slower devices.',
                   vosk: 'Smaller model with live word previews.',
                 }[speech.engine]}
               {!active && language === 'en' && ' '}

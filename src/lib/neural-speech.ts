@@ -1,6 +1,6 @@
 import { speechPhrases } from './speech-phrases';
 
-type Engine = 'parakeet' | 'whisper' | 'small';
+type Engine = 'parakeet' | 'whisper' | 'small' | 'indic';
 export type SpokenLanguage = 'en' | 'hi';
 
 export function neuralTranscriber(
@@ -40,7 +40,10 @@ export function neuralTranscriber(
     );
   }
   function recover(message: string) {
-    if (engine === 'small' && language === 'en') {
+    if (engine === 'indic') {
+      onFallback('loading');
+      runWorker('small');
+    } else if (engine === 'small' && language === 'en') {
       onFallback('loading');
       runWorker('parakeet');
     } else if (engine === 'parakeet') {
@@ -79,7 +82,7 @@ export function neuralTranscriber(
     let current: Worker;
     try {
       current =
-        mode === 'parakeet'
+        mode === 'parakeet' || mode === 'indic'
           ? new Worker('/speech/parakeet-worker.js')
           : new Worker('/speech/whisper-worker.js', { type: 'module' });
     } catch {
@@ -109,7 +112,10 @@ export function neuralTranscriber(
       next();
     };
     watchdog = setTimeout(() => recover('The speech model took too long to load.'), 120000);
-    current.postMessage({ type: 'load', language: mode === 'small' ? language : undefined });
+    current.postMessage({
+      type: 'load',
+      language: mode === 'small' || mode === 'indic' ? language : undefined,
+    });
   }
   function attach(nextTrack?: MediaStreamTrack) {
     if (track !== nextTrack) {
@@ -143,7 +149,7 @@ export function neuralTranscriber(
     const ready = new Promise<void>((resolve) => {
       settleLoad = resolve;
     });
-    runWorker(language === 'hi' ? 'small' : preferred);
+    runWorker(preferred);
     await ready;
   }
   async function finish(cancel: boolean) {
