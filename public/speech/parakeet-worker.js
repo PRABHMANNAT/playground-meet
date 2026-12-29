@@ -6,14 +6,17 @@ let recognizer;
 let vad;
 var Module;
 
-async function load() {
-  const files = [
-    'encoder.int8.onnx',
-    'decoder.int8.onnx',
-    'joiner.int8.onnx',
-    'tokens.txt',
-    'silero_vad.onnx',
-  ];
+async function load(hindi) {
+  const modelAssets = hindi ? new URL('./indic-hi-v1/', self.location.href) : assets;
+  const files = hindi
+    ? ['model.int8.onnx', 'tokens.txt', 'silero_vad.onnx']
+    : [
+        'encoder.int8.onnx',
+        'decoder.int8.onnx',
+        'joiner.int8.onnx',
+        'tokens.txt',
+        'silero_vad.onnx',
+      ];
   const [, ...weights] = await Promise.all([
     new Promise((resolve, reject) => {
       Module = {
@@ -28,7 +31,9 @@ async function load() {
       );
     }),
     ...files.map(async (name) => {
-      const response = await fetch(new URL(name, assets));
+      const response = await fetch(
+        new URL(name, name === 'silero_vad.onnx' ? assets : modelAssets),
+      );
       if (!response.ok) throw new Error(`Cannot load ${name}: HTTP ${response.status}`);
       return new Uint8Array(await response.arrayBuffer());
     }),
@@ -40,12 +45,16 @@ async function load() {
     {
       featConfig: { sampleRate, featureDim: 80 },
       modelConfig: {
-        modelType: 'nemo_transducer',
-        transducer: {
-          encoder: '/encoder.int8.onnx',
-          decoder: '/decoder.int8.onnx',
-          joiner: '/joiner.int8.onnx',
-        },
+        ...(hindi
+          ? { nemoCtc: { model: '/model.int8.onnx' } }
+          : {
+              modelType: 'nemo_transducer',
+              transducer: {
+                encoder: '/encoder.int8.onnx',
+                decoder: '/decoder.int8.onnx',
+                joiner: '/joiner.int8.onnx',
+              },
+            }),
         tokens: '/tokens.txt',
         numThreads: 1,
         provider: 'cpu',
@@ -92,7 +101,7 @@ function recognize(samples) {
 self.onmessage = async ({ data }) => {
   try {
     if (data.type === 'load') {
-      await load();
+      await load(data.language === 'hi');
       self.postMessage({ type: 'ready' });
     } else if (data.type === 'recognize') {
       self.postMessage({ type: 'text', text: recognize(data.audio) });
