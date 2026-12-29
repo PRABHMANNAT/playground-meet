@@ -99,9 +99,14 @@ export function TranscriptPanel({
           <div role="alert">
             {speech.error}{' '}
             {speech.hasUnsaved && (
-              <button className="text-button" onClick={speech.retry}>
-                Retry save
-              </button>
+              <>
+                <button className="text-button" onClick={speech.retry}>
+                  Retry save
+                </button>{' '}
+                <button className="text-button" onClick={speech.downloadUnsaved}>
+                  Download unsaved captions
+                </button>
+              </>
             )}
           </div>
         )}

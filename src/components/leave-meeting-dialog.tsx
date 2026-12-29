@@ -9,6 +9,8 @@ export function LeaveMeetingDialog({
   meetingTitle,
   participants,
   host,
+  finishMedia,
+  downloadUnsaved,
   onLeave,
   onEnd,
 }: {
@@ -17,16 +19,20 @@ export function LeaveMeetingDialog({
   meetingTitle: string;
   participants: number;
   host: boolean;
+  finishMedia: () => Promise<boolean>;
+  downloadUnsaved: () => void;
   onLeave: () => Promise<void>;
   onEnd: () => Promise<boolean>;
 }) {
   const descriptionId = useId();
   const [pending, setPending] = useState<'leave' | 'end' | null>(null);
   const [error, setError] = useState('');
+  const [unsaved, setUnsaved] = useState(false);
   const busy = useRef(false);
   function close() {
     if (busy.current) return;
     setError('');
+    setUnsaved(false);
     onClose();
   }
   async function choose(action: 'leave' | 'end') {
@@ -35,6 +41,10 @@ export function LeaveMeetingDialog({
     setPending(action);
     setError('');
     try {
+      if (!unsaved && !(await finishMedia())) {
+        setUnsaved(true);
+        return;
+      }
       if (action === 'leave') await onLeave();
       else if (!(await onEnd())) setError('The meeting is still open. Please try again.');
     } catch {
@@ -63,6 +73,15 @@ export function LeaveMeetingDialog({
       <p id={descriptionId + '-self'} className="sr-only">
         {participants > 1 ? 'Everyone else can keep talking.' : 'Continue to your meeting recap.'}
       </p>
+      {unsaved && (
+        <div role="alert" className="leave-error">
+          Some of your captions couldn’t be saved. Choose Stay to retry in Transcript, or leave
+          again to continue without them.
+          <button type="button" className="text-button" onClick={downloadUnsaved}>
+            Download unsaved captions
+          </button>
+        </div>
+      )}
       {error && (
         <p className="leave-error" role="alert">
           {error}

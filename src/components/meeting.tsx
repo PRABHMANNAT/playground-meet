@@ -1114,13 +1114,16 @@ function MeetingInterior({
         meetingTitle={data?.meeting.title || 'Meeting'}
         participants={participants.length}
         host={host}
+        finishMedia={async () => {
+          const [saved] = await Promise.all([speech.finishForLeave(), recording.stop()]);
+          return saved;
+        }}
+        downloadUnsaved={speech.downloadUnsaved}
         onLeave={async () => {
-          await Promise.all([speech.stop(), recording.stop()]);
           void room.disconnect();
           openRecap();
         }}
         onEnd={async () => {
-          await Promise.all([speech.stop(), recording.stop()]);
           if (await send({ type: 'end' })) {
             void room.disconnect();
             openRecap();

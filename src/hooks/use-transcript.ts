@@ -34,9 +34,10 @@ export function useTranscript(id: string, track?: MediaStreamTrack, clockOffset 
       if (active) {
         setStatus('saving');
         await active.stop(cancel);
-        if (session.current === active) session.current = null;
         await pending.current;
         if (failed.current.length) await retry();
+        if (session.current !== active) return;
+        session.current = null;
         setStatus('off');
         setDraft('');
         setFallback(undefined);
@@ -88,7 +89,8 @@ export function useTranscript(id: string, track?: MediaStreamTrack, clockOffset 
       session.current = active;
       active.attach(track);
       await active.start();
-      if (session.current === active) setStatus('on');
+      if (session.current === active)
+        setStatus((current) => (current === 'loading' ? 'on' : current));
     } catch (e) {
       await stop();
       setStatus('off');
@@ -120,6 +122,29 @@ export function useTranscript(id: string, track?: MediaStreamTrack, clockOffset 
     stop: () => stop(),
     cancel: () => stop(true),
     retry,
+    async finishForLeave() {
+      if (session.current) await stop();
+      else if (failed.current.length) await retry();
+      return failed.current.length === 0;
+    },
+    downloadUnsaved() {
+      if (!failed.current.length) return;
+      const text = failed.current
+        .map(
+          (line) => (line.spokenAt ? new Date(line.spokenAt).toISOString() + ' ' : '') + line.text,
+        )
+        .join('\r\n');
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(
+        new Blob(['\uFEFF', text], { type: 'text/plain;charset=utf-8' }),
+      );
+      link.href = url;
+      link.download = 'playground-meet-' + id + '-unsaved.txt';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    },
     hasUnsaved: failed.current.length > 0,
   };
 }
