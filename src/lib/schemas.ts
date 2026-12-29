@@ -78,6 +78,8 @@ export const actionInput = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('transcript'),
     segment: z.uuid(),
+    language: z.enum(['en', 'hi']).optional(),
+    durationMs: z.number().int().positive().max(30000).optional(),
     spokenAt: z.number().int().nonnegative().optional(),
     text: z.string().trim().min(1).max(4000),
   }),
