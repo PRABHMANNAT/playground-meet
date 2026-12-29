@@ -64,32 +64,34 @@ export function Recap({ id }: { id: string }) {
   }, [id]);
   useEffect(() => {
     let cancelled = false;
+    let failures = 0;
     let timer: ReturnType<typeof setTimeout>;
     const state = () => request<Snapshot>(`/api/meetings/${id}/state`);
-    state()
-      .then((initial) => {
+    async function refresh(first: boolean) {
+      try {
+        const next = await state();
         if (cancelled) return;
-        setData(initial);
+        failures = 0;
+        setData(next);
         const wait =
-          (initial.meeting.state.transcriptClosedAt ?? 0) + finalCaptionWindow - initial.serverTime;
-        if (initial.members.filter((m) => m.status === 'admitted').length < 2 || wait <= 0) return;
-        setFinalizing(true);
-        timer = setTimeout(() => {
-          state()
-            .then((latest) => {
-              if (!cancelled) setData(latest);
-            })
-            .catch((e) => {
-              if (!cancelled) setError(e.message);
-            })
-            .finally(() => {
-              if (!cancelled) setFinalizing(false);
-            });
-        }, wait + 100);
-      })
-      .catch((e) => {
-        if (!cancelled) setError(e.message);
-      });
+          (next.meeting.state.transcriptClosedAt ?? 0) + finalCaptionWindow - next.serverTime;
+        const waiting = wait > 0 && next.members.filter((m) => m.status === 'admitted').length >= 2;
+        setFinalizing(waiting);
+        // A guest can arrive at the recap before the host finishes, or while a peer is decoding.
+        if (waiting || !next.meeting.ended) {
+          timer = setTimeout(
+            () => void refresh(false),
+            waiting ? Math.min(6000, wait + 150) : 15000,
+          );
+        }
+      } catch (e) {
+        if (cancelled) return;
+        if (first || ++failures >= 3)
+          setError(e instanceof Error ? e.message : 'Could not open the recap.');
+        else timer = setTimeout(() => void refresh(false), 6000);
+      }
+    }
+    void refresh(true);
     return () => {
       cancelled = true;
       clearTimeout(timer);
@@ -228,6 +230,11 @@ export function Recap({ id }: { id: string }) {
                   </span>
                   <div>
                     <h2>Meeting transcript</h2>
+                    {!data.meeting.ended && (
+                      <p className="panel-helper">
+                        The meeting is still open. Downloads include captions saved so far.
+                      </p>
+                    )}
                     {finalizing && (
                       <p role="status" className="panel-helper">
                         Waiting for participants’ final captions…
@@ -265,7 +272,13 @@ export function Recap({ id }: { id: string }) {
                       </p>
                     )}
 
-                    {!!transcript.length && <TranscriptReader id={id} finalizing={finalizing} />}
+                    {!!transcript.length && (
+                      <TranscriptReader
+                        id={id}
+                        finalizing={finalizing}
+                        lastId={transcript.at(-1)?.id}
+                      />
+                    )}
                   </div>
                 </section>
               </div>

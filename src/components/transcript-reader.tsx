@@ -5,7 +5,15 @@ import { request } from '@/lib/client';
 import { duration } from '@/lib/format';
 import type { MeetingTranscript } from '@/lib/transcript-download';
 
-export function TranscriptReader({ id, finalizing }: { id: string; finalizing: boolean }) {
+export function TranscriptReader({
+  id,
+  finalizing,
+  lastId,
+}: {
+  id: string;
+  finalizing: boolean;
+  lastId?: number;
+}) {
   const [open, setOpen] = useState(false);
   const [archive, setArchive] = useState<MeetingTranscript>();
   const [failed, setFailed] = useState(false);
@@ -14,10 +22,13 @@ export function TranscriptReader({ id, finalizing }: { id: string; finalizing: b
   // The live snapshot contains just the last 100 events. Fetch the archive when expanded,
   // and invalidate it once the room closes its final-caption window.
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setArchive(undefined);
+      return;
+    }
     let stale = false;
     setFailed(false);
-    setArchive(undefined);
+    if (!lastId) setArchive(undefined);
     request<MeetingTranscript>('/api/meetings/' + id + '/transcript')
       .then((data) => {
         if (!stale) setArchive(data);
@@ -28,7 +39,7 @@ export function TranscriptReader({ id, finalizing }: { id: string; finalizing: b
     return () => {
       stale = true;
     };
-  }, [id, open, attempt, finalizing]);
+  }, [id, open, attempt, finalizing, lastId]);
   const term = query.trim().normalize().toLowerCase();
   const matches =
     archive?.lines.filter(
