@@ -106,6 +106,14 @@ export function TranscriptPanel({
           </div>
         )}
       </section>
+      <label className="caption-overlay">
+        <input
+          type="checkbox"
+          checked={translation.overlay}
+          onChange={(e) => translation.setOverlay(e.target.checked)}
+        />{' '}
+        Show captions over the call
+      </label>
       <details className="transcript-settings">
         <summary>
           Caption settings

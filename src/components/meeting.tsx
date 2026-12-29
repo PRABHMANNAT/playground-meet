@@ -698,10 +698,10 @@ function MeetingInterior({
               ))}
             </div>
             {data && <Reactions events={data.events} now={serverNow} />}
-            {panel !== 'transcript' && translation.language !== 'en' && translation.live && (
+            {panel !== 'transcript' && translation.live && (
               <div className="live-translation" role="status">
                 <strong>{translation.live.speaker}</strong>
-                <span lang={translation.language}>{translation.live.text}</span>
+                <span lang={translation.live.language}>{translation.live.text}</span>
               </div>
             )}
           </div>

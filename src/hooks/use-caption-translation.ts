@@ -15,10 +15,11 @@ export type CaptionLanguage = keyof typeof captionLanguages;
 
 export function useCaptionTranslation(events: Event[] | undefined) {
   const [language, selectLanguage] = useState<CaptionLanguage>('en');
+  const [overlay, setOverlay] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<'off' | 'loading' | 'ready' | 'error'>('off');
   const [lines, setLines] = useState<Record<number, string>>({});
-  const [live, setLive] = useState<{ speaker: string; text: string } | null>(null);
+  const [live, setLive] = useState<{ id: number; speaker: string; text: string } | null>(null);
   const entries = useMemo(
     () =>
       (events ?? [])
@@ -26,6 +27,34 @@ export function useCaptionTranslation(events: Event[] | undefined) {
         .sort((a, b) => a.created - b.created || a.id - b.id),
     [events],
   );
+  const [original, setOriginal] = useState<{
+    speaker: string;
+    text: string;
+    language: 'hi' | 'en';
+  } | null>(null);
+  const newest = entries.reduce(
+    (best, e) => (!best || e.id > best.id ? e : best),
+    undefined as Event | undefined,
+  );
+  const lastId = useRef<number | undefined>(undefined);
+  const hideOriginal = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => {
+    if (!overlay) {
+      setOriginal(null);
+      lastId.current = newest?.id;
+      return;
+    }
+    if (!newest || lastId.current === newest.id) return;
+    lastId.current = newest.id;
+    clearTimeout(hideOriginal.current);
+    setOriginal({
+      speaker: newest.name,
+      text: String(newest.payload.text),
+      language: newest.payload.language === 'hi' ? 'hi' : 'en',
+    });
+    hideOriginal.current = setTimeout(() => setOriginal(null), 10000);
+  }, [newest, overlay]);
+  useEffect(() => () => clearTimeout(hideOriginal.current), []);
   const latest = useRef(entries);
   const pump = useRef<(() => void) | null>(null);
   function setLanguage(next: CaptionLanguage) {
@@ -101,7 +130,7 @@ export function useCaptionTranslation(events: Event[] | undefined) {
         const caption = latest.current.find((e) => e.id === data.id);
         if (caption && !existing.has(caption.id)) {
           clearTimeout(hideCaption);
-          setLive({ speaker: caption.name, text: data.text });
+          setLive({ id: caption.id, speaker: caption.name, text: data.text });
           hideCaption = setTimeout(() => setLive(null), 12000);
         }
         const retained = new Set(latest.current.map((e) => e.id));
@@ -124,7 +153,16 @@ export function useCaptionTranslation(events: Event[] | undefined) {
     status,
     entries,
     lines,
-    live,
+    overlay,
+    setOverlay,
+    live:
+      overlay &&
+      original &&
+      (language === 'en' || original.language === 'hi' || live?.id !== newest?.id)
+        ? original
+        : live
+          ? { ...live, language }
+          : null,
     retry: () => setAttempt((n) => n + 1),
   };
 }
