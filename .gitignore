@@ -14,5 +14,6 @@ deploy/*.generated.yaml
 public/speech/whisper-base-en-v1/
 public/speech/whisper-small-v1/
 public/speech/parakeet-en-v1/
+public/speech/indic-hi-v1/
 public/speech/translation-v1/
 public/camera/wasm/

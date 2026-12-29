@@ -128,6 +128,17 @@ await Promise.all([
   }),
 ]);
 
+const hindi = new URL('indic-hi-v1/', folder);
+await mkdir(hindi, { recursive: true });
+await prepare(
+  'https://huggingface.co/daxpatel235/sherpa-onnx-indicconformer-hi-ctc-int8/resolve/a8ffc1367991f55519533c4f83f5bc383a7a35a4/',
+  hindi,
+  {
+    'model.int8.onnx': '00da0b531b40ca5e85047d228be4737d3d2b2a7c3b02cb47b43c74a512a7db3e',
+    'tokens.txt': '152e58dc9469feb8f74fb006245616ad7cd91b3f7a5ace72ec53f970db10c981',
+  },
+);
+
 // Prepare one language at a time to limit peak build memory. Each viewer only
 // downloads the language they select, and translations use same-origin assets.
 for (const [language, pack] of Object.entries(translations)) {
