@@ -1,12 +1,19 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { microphoneTranscriber } from '@/lib/local-speech';
-import { neuralTranscriber } from '@/lib/neural-speech';
+import { neuralTranscriber, type SpokenLanguage } from '@/lib/neural-speech';
 import { request } from '@/lib/client';
 
-type Caption = { segment: string; text: string; spokenAt?: number };
+type Caption = {
+  segment: string;
+  text: string;
+  spokenAt?: number;
+  language: SpokenLanguage;
+  durationMs?: number;
+};
 export function useTranscript(id: string, track?: MediaStreamTrack, clockOffset = 0) {
   const [engine, setEngine] = useState<'parakeet' | 'whisper' | 'vosk'>('parakeet');
+  const [language, setLanguage] = useState<SpokenLanguage>('en');
   const [fallback, setFallback] = useState<'loading' | 'ready'>();
   const [status, setStatus] = useState<'off' | 'loading' | 'on' | 'saving'>('off');
   const [draft, setDraft] = useState(''),
@@ -52,9 +59,11 @@ export function useTranscript(id: string, track?: MediaStreamTrack, clockOffset 
     setStatus('loading');
     setError('');
     try {
-      const onText = (text: string, started?: number) => {
+      const onText = (text: string, started?: number, durationMs?: number) => {
         const line = {
           segment: crypto.randomUUID(),
+          language,
+          durationMs,
           text,
           spokenAt: started === undefined ? undefined : Math.round(started + clockOffset),
         };
@@ -66,16 +75,17 @@ export function useTranscript(id: string, track?: MediaStreamTrack, clockOffset 
           });
       };
       const active =
-        engine === 'vosk'
+        language === 'en' && engine === 'vosk'
           ? microphoneTranscriber(onText, setDraft)
           : neuralTranscriber(
-              engine,
+              language === 'hi' || engine === 'whisper' ? 'small' : 'parakeet',
               onText,
               (message) => {
                 setError(message);
                 void stop();
               },
               setFallback,
+              language,
             );
       session.current = active;
       active.attach(track);
@@ -99,8 +109,10 @@ export function useTranscript(id: string, track?: MediaStreamTrack, clockOffset 
     [stop],
   );
   return {
-    engine,
+    engine: language === 'hi' ? ('whisper' as const) : engine,
     setEngine,
+    language,
+    setLanguage,
     fallback,
     status,
     draft,
