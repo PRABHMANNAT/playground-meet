@@ -30,16 +30,20 @@ function distance(reference, actual) {
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage();
-  await page.goto(process.env.TEST_BASE_URL || 'http://localhost:3000');
+  await page.goto(
+    new URL('/speech/LICENSE-Whisper.txt', process.env.TEST_BASE_URL || 'http://localhost:3000')
+      .href,
+  );
   for (const language of ['en', 'hi']) {
     const subset = clips.filter((clip) => clip.language === language);
     if (!subset.length) continue;
-    for (const engine of language === 'en' ? ['parakeet', 'base', 'small'] : ['small']) {
+    for (const engine of language === 'en' ? ['parakeet', 'base', 'small'] : ['indic', 'small']) {
+      if (process.argv[3] && engine !== process.argv[3]) continue;
       await page.evaluate(
         async ({ language, engine }) => {
           window.worker?.terminate();
           window.worker =
-            engine === 'parakeet'
+            engine === 'parakeet' || engine === 'indic'
               ? new Worker('/speech/parakeet-worker.js')
               : new Worker('/speech/whisper-worker.js', { type: 'module' });
           window.run = (data) =>
@@ -53,7 +57,10 @@ try {
               };
               window.worker.postMessage(data);
             });
-          await window.run({ type: 'load', language: engine === 'small' ? language : undefined });
+          await window.run({
+            type: 'load',
+            language: engine === 'small' || engine === 'indic' ? language : undefined,
+          });
         },
         { language, engine },
       );
